@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zindan Bilgisi - Çok Oyunculu D&D Bilgi Yarışması</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Retro Pixel Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #110d18;
+      --bg-stone: #1c1626;
+      --bg-panel: #251d33;
+      --border-gold: #e5a93c;
+      --border-dim: #4c3b66;
+      --crimson: #dc2626;
+      --emerald: #10b981;
+      --arcane: #8b5cf6;
+      --parchment: #f3e5c8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.09) 0%, transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(220, 38, 38, 0.09) 0%, transparent 35%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      color: var(--parchment);
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-pixel { font-family: 'Press Start 2P', monospace; }
+    .font-retro { font-family: 'VT323', monospace; }
+
+    canvas.pixel-art {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .pixel-panel {
+      background-color: var(--bg-panel);
+      border: 3px solid var(--border-gold);
+      box-shadow: 0 0 0 3px #0a070f, inset 0 0 0 2px #4c3b66, 0 8px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .pixel-panel-dark {
+      background-color: var(--bg-stone);
+      border: 2px solid var(--border-dim);
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .pixel-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      padding: 10px 14px;
+      border: 2px solid #0a070f;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 4px 0 #0a070f;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .pixel-btn:hover:not(:disabled) { filter: brightness(1.12); }
+    .pixel-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 1px 0 #0a070f;
+    }
+    .pixel-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.6); }
+
+    .pixel-btn-gold { background: linear-gradient(180deg, #f5b942 0%, #c9831a 100%); color: #160f04; }
+    .pixel-btn-crimson { background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%); color: #fff; }
+    .pixel-btn-arcane { background: linear-gradient(180deg, #8b5cf6 0%, #5b21b6 100%); color: #fff; }
+    .pixel-btn-emerald { background: linear-gradient(180deg, #34d399 0%, #059669 100%); color: #052e16; }
+    .pixel-btn-slate { background: linear-gradient(180deg, #4b3d63 0%, #2d223f 100%); color: var(--parchment); }
+
+    .pixel-input {
+      background-color: #120d1a;
+      border: 2px solid #594678;
+      color: #f8eed8;
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      padding: 6px 10px;
+      outline: none;
+      width: 100%;
+    }
+    .pixel-input:focus { border-color: var(--border-gold); }
+
+    @keyframes bossShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-10px, 4px); }
+      30% { transform: translate(10px, -4px); }
+      45% { transform: translate(-8px, -2px); }
+      60% { transform: translate(8px, 3px); }
+      75% { transform: translate(-4px, 0); }
+    }
+    .shake-hit { animation: bossShake 0.42s ease-in-out; }
+
+    @keyframes floatDamage {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -65px) scale(1.3); }
+    }
+    .damage-popup {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 20px;
+      color: #ff4d4d;
+      text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+      pointer-events: none;
+      animation: floatDamage 0.95s ease-out forwards;
+      z-index: 30;
+    }
+
+    @keyframes charFlashHit {
+      0%, 100% { filter: none; }
+      25% { filter: brightness(1.8) sepia(1) hue-rotate(-50deg) saturate(4); }
+      60% { filter: brightness(1.3) sepia(0.6) hue-rotate(-40deg) saturate(3); }
+    }
+    .char-hit {
+      animation: bossShake 0.38s ease-in-out, charFlashHit 0.38s ease-in-out;
+      border-color: #ef4444 !important;
+    }
+    .char-ko {
+      filter: grayscale(1) brightness(0.62);
+      border-color: #7f1d1d !important;
+      opacity: 0.82;
+    }
+
+    @keyframes bossBannerPulse {
+      0%, 100% { border-color: #ef4444; box-shadow: 0 0 25px rgba(239, 68, 68, 0.5); }
+      50% { border-color: #f5b942; box-shadow: 0 0 35px rgba(245, 185, 66, 0.7); }
+    }
+    .boss-banner { animation: bossBannerPulse 1.4s infinite; }
+
+    .self-card {
+      border-color: #f5b942 !important;
+      box-shadow: 0 0 14px rgba(245, 185, 66, 0.35), inset 0 0 0 1px rgba(245, 185, 66, 0.5);
+    }
+
+    /* ---------- 5-SECOND SPELL CINEMATIC ANIMATIONS ---------- */
+    @keyframes cinematicFadeIn {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .cinematic-enter {
+      animation: cinematicFadeIn 0.35s ease-out forwards;
+    }
+    @keyframes staffWave {
+      0%   { transform: rotate(-28deg) translateY(6px); }
+      25%  { transform: rotate(22deg) translateY(-10px); }
+      50%  { transform: rotate(-20deg) translateY(2px); }
+      75%  { transform: rotate(28deg) translateY(-12px); }
+      100% { transform: rotate(-28deg) translateY(6px); }
+    }
+    .staff-waving {
+      transform-origin: 20% 85%;
+      animation: staffWave 0.95s ease-in-out infinite;
+    }
+    @keyframes sparkBurst {
+      0%   { opacity: 0; transform: translate(0, 0) scale(0.5); }
+      20%  { opacity: 1; transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4)) scale(1.2); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+    }
+    .spark-particle {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      pointer-events: none;
+      animation: sparkBurst var(--dur, 1.1s) ease-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes bossLightning {
+      0%, 100% { opacity: 0.15; }
+      10% { opacity: 0.95; }
+      20% { opacity: 0.25; }
+      35% { opacity: 1; }
+      60% { opacity: 0.1; }
+    }
+    .boss-lightning-flash {
+      animation: bossLightning 1.2s infinite;
+    }
+    @keyframes bossHoverCast {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-12px) scale(1.06); }
+    }
+    .boss-hover-cast {
+      animation: bossHoverCast 0.9s ease-in-out infinite;
+    }
+    @keyframes cinematicProgress {
+      0%   { width: 0%; }
+      100% { width: 100%; }
+    }
+    .cinematic-progress-fill {
+      animation: cinematicProgress 5s linear forwards;
+    }
+    @keyframes effectRevealPop {
+      0%   { opacity: 0; transform: translateY(14px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .effect-reveal-pop {
+      animation: effectRevealPop 0.45s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #120d1a; }
+    ::-webkit-scrollbar-thumb { background: #594678; border: 2px solid #120d1a; }
+    ::-webkit-scrollbar-thumb:hover { background: #e5a93c; }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- ======================================================== -->
+  <!-- TOP HEADER                                               -->
+  <!-- ======================================================== -->
+  <header class="sticky top-0 z-40 bg-[#140e1d]/95 border-b-4 border-[#e5a93c] shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 bg-[#2d1f42] border-2 border-[#e5a93c] flex items-center justify-center text-xl shadow-md">🐉</div>
+        <div>
+          <h1 class="font-pixel text-xs sm:text-base text-[#f5b942] tracking-wider drop-shadow-[2px_2px_0_#000]">ZİNDAN BİLGİSİ</h1>
+          <p class="text-xs sm:text-sm text-[#c4b5d6] -mt-0.5">Çok Oyunculu D&amp;D Boss Savaşı</p>
+        </div>
+      </div>
+
+      <!-- Active Room & Role Info -->
+      <div id="header-room-info" class="hidden flex flex-wrap items-center gap-2">
+        <button id="btn-sfx-toggle" onclick="toggleSfx()" class="pixel-btn pixel-btn-slate text-[9px] sm:text-[10px] py-1.5 px-2.5" title="Ses Efektlerini Aç/Kapat">
+          🔊 Ses
+        </button>
+        <button onclick="copyRoomCode()" class="pixel-btn pixel-btn-arcane text-[9px] sm:text-[10px] py-1.5 px-2.5 flex items-center gap-1.5" title="Oda Kodunu Kopyala">
+          <span>ODA:</span>
+          <strong id="header-room-code" class="text-[#fde047] tracking-widest">----</strong>
+          <span>📋</span>
+        </button>
+        <span id="header-role-badge" class="font-pixel text-[9px] px-2 py-1.5 border border-[#f5b942] bg-[#2c1f42] text-[#f5b942]">OYUNCU</span>
+        <button id="header-dm-drawer-btn" onclick="toggleDmDrawer()" class="hidden pixel-btn pixel-btn-gold text-[9px] sm:text-[10px] py-1.5 px-2.5">
+          📜 DM Paneli
+        </button>
+        <button onclick="leaveRoom()" class="pixel-btn pixel-btn-slate text-[9px] py-1.5 px-2.5">
+          🚪 Çık
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container (No alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm"></div>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 0: ENTRY SCREEN (DM vs PLAYER vs DEMO)            -->
+  <!-- ======================================================== -->
+  <main id="screen-entry" class="max-w-4xl mx-auto px-3 sm:px-6 pt-8 space-y-6">
+    <div class="pixel-panel p-5 sm:p-8 text-center space-y-3">
+      <div class="text-5xl">⚔️🐉🛡️</div>
+      <h2 class="font-pixel text-base sm:text-2xl text-[#f5b942] drop-shadow-[2px_2px_0_#000]">
+        ZİNDANA HOŞ GELDİNİZ
+      </h2>
+      <p class="text-xl sm:text-2xl text-[#d8cbe8] max-w-2xl mx-auto leading-snug">
+        Arkadaşlarınla telefonlarından aynı odaya katıl, karakterini tasarla, tüm partiyi canlı takip et ve <strong>Astral Lich Malakor</strong>'u yen!
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- DM / Host Card -->
+      <div class="pixel-panel p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-3xl">👑</span>
+            <h3 class="font-pixel text-xs sm:text-sm text-[#f5b942]">DM / SUNUCU</h3>
+          </div>
+          <p class="text-lg text-[#c4b5d6] leading-snug">
+            4 haneli oda kodu oluştur, 20 soruyu ve Boss büyülerini yönet, savaşı başlat, oyunculara <strong class="text-[#f87171]">-10 HP</strong> veya <strong class="text-[#34d399]">+10 HP</strong> uygula.
+          </p>
+        </div>
+        <button id="btn-create-room" onclick="createRoomAsDM()" class="pixel-btn pixel-btn-gold w-full text-[11px] py-3">
+          👑 Oda Oluştur (DM)
+        </button>
+      </div>
+
+      <!-- Player / Join Card -->
+      <div class="pixel-panel p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-3xl">📱</span>
+            <h3 class="font-pixel text-xs sm:text-sm text-[#34d399]">OYUNCU</h3>
+          </div>
+          <p class="text-lg text-[#c4b5d6] leading-snug">
+            DM'in paylaştığı 4 haneli oda kodunu gir, kendi D&amp;D karakterini tasarla ve cep telefonundan canlı savaşa katıl!
+          </p>
+          <input id="join-code-input" type="text" maxlength="4" placeholder="ODA KODU (Örn: A7K2)"
+            class="pixel-input text-center uppercase tracking-[0.25em] font-pixel text-sm py-2.5 mt-2" />
+        </div>
+        <button id="btn-join-room" onclick="joinRoomAsPlayer()" class="pixel-btn pixel-btn-emerald w-full text-[11px] py-3">
+          🚪 Odaya Katıl
+        </button>
+      </div>
+    </div>
+
+    <!-- Single-Device / Demo Mode -->
+    <div class="pixel-panel-dark p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+      <div>
+        <div class="font-pixel text-[10px] text-[#a78bfa]">TEK CİHAZ / DEMO MODU</div>
+        <p class="text-lg text-[#c4b5d6]">İkinci telefon olmadan hemen yerel olarak test etmek ister misin?</p>
+      </div>
+      <button onclick="startDemoMode()" class="pixel-btn pixel-btn-arcane text-[10px] shrink-0">
+        🧪 Demo Modunda Başlat
+      </button>
+    </div>
+
+    <div id="auth-status-text" class="text-center text-base text-[#a78bfa]">
+      Bağlantı hazırlanıyor...
+    </div>
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 1: PLAYER CHARACTER CREATOR (AFTER JOINING ROOM)  -->
+  <!-- ======================================================== -->
+  <section id="screen-creator" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
+    <div class="pixel-panel p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="font-pixel text-xs sm:text-sm text-[#f5b942]">KARAKTERİNİ TASARLA</h2>
+        <p class="text-base text-[#c4b5d6]">Odaya katıldın! Görünüşünü ve büyülerini seçip partiye katıl.</p>
+      </div>
+      <span id="creator-room-badge" class="font-pixel text-[10px] bg-[#3b2957] border border-[#f5b942] px-2.5 py-1 text-[#fde047]">ODA: ----</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Live Preview -->
+      <div class="lg:col-span-5 pixel-panel p-4 flex flex-col items-center">
+        <div class="relative w-full max-w-[230px] aspect-square bg-[#120d1a] border-4 border-[#4c3b66] flex items-center justify-center mb-3 shadow-inner overflow-hidden">
+          <div class="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-[#2a1f3d] to-transparent"></div>
+          <canvas id="creator-preview-canvas" width="24" height="32" class="pixel-art w-44 h-56 relative z-10"></canvas>
+        </div>
+
+        <div class="w-full mb-3">
+          <label class="font-pixel text-[10px] text-[#e5a93c] block mb-1">KAHRAMAN ADI</label>
+          <input id="char-name-input" type="text" maxlength="16" placeholder="Örn: Kaelen, Lyra, Grog..." class="pixel-input" />
+        </div>
+
+        <div class="w-full space-y-2">
+          <div class="flex items-center justify-between pixel-panel-dark px-2.5 py-1.5">
+            <button onclick="cyclePart('head', -1)" class="pixel-btn pixel-btn-slate px-3 py-1 text-[10px]">◀</button>
+            <div class="text-center">
+              <div class="font-pixel text-[8px] text-[#f5b942]">KAFA</div>
+              <div id="part-head-label" class="text-base leading-tight">1 / 4</div>
+            </div>
+            <button onclick="cyclePart('head', 1)" class="pixel-btn pixel-btn-slate px-3 py-1 text-[10px]">▶</button>
+          </div>
+          <div class="flex items-center justify-between pixel-panel-dark px-2.5 py-1.5">
+            <button onclick="cyclePart('body', -1)" class="pixel-btn pixel-btn-slate px-3 py-1 text-[10px]">◀</button>
+            <div class="text-center">
+              <div class="font-pixel text-[8px] text-[#f5b942]">VÜCUT</div>
+              <div id="part-body-label" class="text-base leading-tight">1 / 4</div>
+            </div>
+            <button onclick="cyclePart('body', 1)" class="pixel-btn pixel-btn-slate px-3 py-1 text-[10px]">▶</button>
+          </div>
+          <div class="flex items-center justify-between pixel-panel-dark px-2.5 py-1.5">
+            <button onclick="cyclePart('legs', -1)" class="pixel-btn pixel-btn-slate px-3 py-1 text-[10px]">◀</button>
+            <div class="text-center">
+              <div class="font-pixel text-[8px] text-[#f5b942]">BACAK</div>
+              <div id="part-legs-label" class="text-base leading-tight">1 / 4</div>
+            </div>
+            <button onclick="cyclePart('legs', 1)" class="pixel-btn pixel-btn-slate px-3 py-1 text-[10px]">▶</button>
+          </div>
+        </div>
+
+        <button onclick="randomizeCharacter()" class="mt-3 pixel-btn pixel-btn-arcane w-full text-[10px] py-2.5">
+          🎲 Rastgele Tasarla
+        </button>
+      </div>
+
+      <!-- Class & Spells -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="pixel-panel p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-pixel text-xs text-[#f5b942]">1. SINIF / IRK SEÇ</h3>
+            <span id="selected-class-badge" class="font-pixel text-[9px] bg-[#3b2957] text-[#f5b942] px-2 py-1 border border-[#f5b942]">CLERIC</span>
+          </div>
+          <div id="class-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="pixel-panel p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-pixel text-xs text-[#f5b942]">2. SINIF BÜYÜSÜ (OTOMATİK)</h3>
+            <span class="font-pixel text-[9px] bg-[#3b2957] text-[#f5b942] px-2 py-1 border border-[#f5b942]">1 BÜYÜ</span>
+          </div>
+          <p class="text-base text-[#c4b5d6] mb-3">Her kahramanın sınıfına özel <strong class="text-[#f5b942]">1 büyüsü</strong> vardır ve istediği soruda kullanabilir. Boss büyüsüyle çakışırsa öncelik karakter büyüsündedir!</p>
+          <div id="spells-grid" class="grid grid-cols-1 gap-2.5"></div>
+
+          <button onclick="submitCharacterToRoom()" class="mt-4 pixel-btn pixel-btn-emerald w-full text-[11px] py-3">
+            ✅ Partiye Katıl / Kaydet
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 2: LOBBY (DM + PLAYERS WAITING FOR BATTLE)        -->
+  <!-- ======================================================== -->
+  <section id="screen-lobby" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
+    <div class="pixel-panel p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="text-center md:text-left">
+        <span class="font-pixel text-[9px] text-[#a78bfa]">CANLI PARTİ LOBİSİ</span>
+        <h2 class="font-pixel text-sm sm:text-lg text-[#f5b942] mt-1">
+          ODA KODU: <span id="lobby-room-code" class="text-[#fde047] tracking-widest">----</span>
+        </h2>
+        <p id="lobby-subtitle" class="text-lg text-[#d8cbe8] mt-1">
+          Arkadaşların telefonlarından bu kodla katılıyor...
+        </p>
+      </div>
+      <div class="flex flex-wrap justify-center gap-2">
+        <button onclick="copyRoomCode()" class="pixel-btn pixel-btn-arcane text-[10px]">📋 Kodu Kopyala</button>
+        <button id="lobby-edit-char-btn" onclick="openCharacterCreator()" class="hidden pixel-btn pixel-btn-slate text-[10px]">✏️ Karakterimi Düzenle</button>
+        <button id="lobby-dm-panel-btn" onclick="toggleDmDrawer()" class="hidden pixel-btn pixel-btn-gold text-[10px]">📜 Soruları Düzenle</button>
+        <button id="lobby-start-battle-btn" onclick="dmStartBattle()" class="hidden pixel-btn pixel-btn-crimson text-[11px] py-3">⚔️ Savaşı Başlat!</button>
+      </div>
+    </div>
+
+    <!-- Party Roster in Lobby -->
+    <div class="pixel-panel p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-pixel text-xs text-[#f5b942]">PARTİ ÜYELERİ (<span id="lobby-party-count">0</span> / 6)</h3>
+        <span class="text-base text-[#34d399]">● Canlı Eşzamanlı</span>
+      </div>
+      <div id="lobby-party-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 3: LIVE BATTLE ARENA (ALL PLAYERS + DM)           -->
+  <!-- ======================================================== -->
+  <section id="screen-battle" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+    <!-- Dramatic Boss Spell Alert Banner -->
+    <div id="boss-spell-banner" class="hidden pixel-panel boss-banner bg-[#2a0f18] p-3.5 sm:p-4 border-4 border-[#ef4444]">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <span class="text-3xl sm:text-4xl">⚡</span>
+          <div>
+            <div class="font-pixel text-[10px] text-[#f5b942]">BOSS BÜYÜSÜ AKTİF! — <span id="boss-spell-banner-q">SORU 5</span></div>
+            <h3 id="boss-spell-banner-name" class="font-pixel text-xs sm:text-base text-[#ff6b6b] mt-0.5">Karanlık Fısıltı</h3>
+            <p id="boss-spell-banner-desc" class="text-lg sm:text-xl text-[#fde68a] mt-0.5"></p>
+          </div>
+        </div>
+        <button id="btn-dismiss-boss-spell" onclick="dmDismissBossSpell()" class="hidden pixel-btn pixel-btn-gold text-[10px] shrink-0">
+          ✔ Kapat / Devam Et
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Player Spell Effect Banner (Shown right after 5s animation) -->
+    <div id="active-player-spell-banner" class="hidden pixel-panel bg-[#1e1530] p-3.5 border-4 border-[#a855f7]">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <div class="flex items-start gap-2.5">
+          <span class="text-3xl">✨</span>
+          <div>
+            <div class="font-pixel text-[10px] text-[#f5b942]">AKTİF BÜYÜ ETKİSİ — <span id="active-ps-caster">KAHRAMAN</span></div>
+            <h3 id="active-ps-name" class="font-pixel text-xs sm:text-sm text-[#c084fc] mt-0.5">Büyü Adı</h3>
+            <p id="active-ps-desc" class="text-lg text-[#fde68a] mt-0.5"></p>
+          </div>
+        </div>
+        <button id="btn-dismiss-player-spell" onclick="dismissActivePlayerSpell()" class="hidden pixel-btn pixel-btn-slate text-[9px] shrink-0">
+          ✔ Kapat
+        </button>
+      </div>
+    </div>
+
+    <!-- BOSS PANEL (TOP - ALWAYS VISIBLE ON PHONES) -->
+    <div class="pixel-panel p-3 sm:p-5">
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <div class="relative w-full max-w-[200px] sm:max-w-[240px] aspect-[4/3] bg-[#0e0914] border-4 border-[#4c3b66] flex items-center justify-center shrink-0 overflow-hidden shadow-2xl">
+          <canvas id="boss-canvas" width="64" height="48" class="pixel-art w-full h-full"></canvas>
+          <div id="damage-popup-anchor" class="pointer-events-none absolute inset-0"></div>
+        </div>
+
+        <div class="flex-1 w-full space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-pixel text-[9px] text-[#a78bfa]">KADİM ZİNDAN EFENDİSİ</span>
+              <h2 class="font-pixel text-sm sm:text-lg text-[#f5b942] drop-shadow-[2px_2px_0_#000]">ASTRAL LİCH MALAKOR</h2>
+            </div>
+            <div class="text-right">
+              <div class="font-pixel text-[8px] text-[#c4b5d6]">SORU</div>
+              <div id="battle-question-counter" class="font-pixel text-xs sm:text-base text-white">1 / 20</div>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between font-pixel text-[10px]">
+              <span class="text-[#ff6b6b]">BOSS CANI</span>
+              <span id="boss-hp-text" class="text-white">200 / 200 HP</span>
+            </div>
+            <div class="w-full h-6 bg-[#120d1a] border-2 border-[#e5a93c] p-0.5">
+              <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-[#991b1b] via-[#dc2626] to-[#ef4444] transition-all duration-300" style="width:100%"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-base sm:text-lg">
+            <div class="flex gap-3">
+              <span class="text-[#34d399]">Hayatta: <strong id="stat-alive">0/0</strong></span>
+              <span class="text-[#fbbf24]">Hasar: <strong id="stat-damage">0</strong></span>
+            </div>
+            <span id="next-boss-spell-hint" class="text-[#c4b5d6]">Sonraki Boss Büyüsü: Soru 5</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DM QUICK BATTLE BAR (ONLY VISIBLE TO DM) -->
+    <div id="dm-quick-bar" class="hidden pixel-panel bg-[#2b1a3d] p-3 flex flex-wrap items-center justify-center gap-2">
+      <button onclick="dmCorrectAnswer()" class="pixel-btn pixel-btn-emerald text-[9px] sm:text-[10px]">
+        ✅ Doğru Cevap (Boss -10 HP)
+      </button>
+      <button onclick="dmRevealAnswer()" class="pixel-btn pixel-btn-arcane text-[9px] sm:text-[10px]">
+        👁️ Cevabı Göster
+      </button>
+      <button onclick="dmDamageAll(10)" class="pixel-btn pixel-btn-crimson text-[9px] sm:text-[10px]">
+        💥 Herkese -10 HP
+      </button>
+      <button onclick="dmTriggerBossSpell()" class="pixel-btn pixel-btn-slate text-[9px] sm:text-[10px]">
+        ⚡ Boss Büyüsü Tetikle
+      </button>
+      <button onclick="dmNextQuestion()" class="pixel-btn pixel-btn-gold text-[9px] sm:text-[10px]">
+        Sonraki Soru ▶
+      </button>
+    </div>
+
+    <!-- ACTIVE QUESTION CARD -->
+    <div id="question-arena-panel" class="pixel-panel p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <span id="current-q-badge" class="font-pixel text-[10px] bg-[#3b2957] text-[#f5b942] px-2.5 py-1 border border-[#f5b942]">SORU 1</span>
+        <span id="question-timer-badge" class="font-pixel text-[11px] bg-[#1a1226] text-[#fde047] px-3 py-1 border-2 border-[#f5b942]">⏱️ 15s</span>
+        <span id="q-status-badge" class="text-base text-[#34d399]">🤝 Takım halinde tartışıp tek ortak cevap verin!</span>
+      </div>
+      <h3 id="battle-question-text" class="text-xl sm:text-3xl text-white leading-snug mb-4">Soru yükleniyor...</h3>
+      <div id="battle-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+
+    <!-- FULL PARTY ROSTER (EVERYONE SEES EVERYONE!) -->
+    <div class="pixel-panel p-3.5 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-pixel text-xs text-[#f5b942]">PARTİ &amp; CAN DURUMU (HERKESİ GÖR)</h3>
+          <p class="text-sm sm:text-base text-[#c4b5d6]">Kendi büyülerini kullanabilir, takım arkadaşlarının canlarını ve büyülerini canlı izleyebilirsin.</p>
+        </div>
+      </div>
+      <div id="battle-party-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+
+    <!-- COMBAT LOG -->
+    <div class="pixel-panel p-3.5">
+      <h3 class="font-pixel text-[10px] text-[#f5b942] mb-2">CANLI SAVAŞ KAYDI</h3>
+      <div id="combat-log" class="pixel-panel-dark p-2.5 max-h-40 overflow-y-auto space-y-1 text-base sm:text-lg leading-snug"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 4: VICTORY / DEFEAT END SCREEN                    -->
+  <!-- ======================================================== -->
+  <section id="screen-end" class="hidden max-w-3xl mx-auto px-3 sm:px-5 pt-6">
+    <div class="pixel-panel p-6 sm:p-8 text-center relative overflow-hidden space-y-4">
+      <canvas id="confetti-canvas" class="pointer-events-none absolute inset-0 w-full h-full"></canvas>
+      <div class="relative z-10 space-y-4">
+        <div id="end-icon" class="text-6xl">🏆</div>
+        <h2 id="end-title" class="font-pixel text-lg sm:text-2xl text-[#f5b942] drop-shadow-[3px_3px_0_#000]">ZAFER!</h2>
+        <p id="end-subtitle" class="text-xl sm:text-2xl text-[#e2d6f0]"></p>
+
+        <div class="flex flex-wrap justify-center gap-3 py-2">
+          <div class="pixel-panel-dark px-4 py-2.5">
+            <div class="font-pixel text-[8px] text-[#fbbf24]">KALAN BOSS HP</div>
+            <div id="end-boss-hp" class="font-pixel text-base text-white mt-1">0 / 200</div>
+          </div>
+          <div class="pixel-panel-dark px-4 py-2.5">
+            <div class="font-pixel text-[8px] text-[#34d399]">HAYATTA KALAN</div>
+            <div id="end-alive-count" class="font-pixel text-base text-white mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="pixel-panel-dark p-4 text-left space-y-2">
+          <h3 class="font-pixel text-[10px] text-[#f5b942] text-center mb-2">🏅 PARTİ SIRALAMASI (KALAN HP)</h3>
+          <div id="end-leaderboard" class="space-y-2"></div>
+        </div>
+
+        <div id="end-dm-actions" class="hidden flex flex-wrap justify-center gap-3 pt-2">
+          <button onclick="dmResetBattle()" class="pixel-btn pixel-btn-emerald text-[10px]">🔄 Yeni Savaş Başlat</button>
+          <button onclick="dmBackToLobby()" class="pixel-btn pixel-btn-gold text-[10px]">🏠 Lobiye Dön</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+  <!-- DM / ADMIN DRAWER MODAL (ONLY DM CAN OPEN)               -->
+  <!-- ======================================================== -->
+  <div id="dm-drawer-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2 sm:p-4">
+    <div class="pixel-panel w-full max-w-4xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between p-3 sm:p-4 border-b-2 border-[#4c3b66]">
+        <h2 class="font-pixel text-xs sm:text-sm text-[#f5b942]">📜 DM / ADMIN PANELİ</h2>
+        <button onclick="toggleDmDrawer()" class="pixel-btn pixel-btn-crimson text-[10px] px-3 py-1">✖ Kapat</button>
+      </div>
+
+      <!-- DM Panel Tabs -->
+      <div class="flex flex-wrap gap-1.5 px-3 sm:px-5 pt-3 border-b-2 border-[#4c3b66] pb-3 bg-[#1c1528]">
+        <button id="dm-tab-btn-questions" onclick="switchDmTab('questions')" class="pixel-btn pixel-btn-gold text-[9px] py-2 px-2.5">📋 Sorular</button>
+        <button id="dm-tab-btn-class-spells" onclick="switchDmTab('class-spells')" class="pixel-btn pixel-btn-slate text-[9px] py-2 px-2.5">✨ Sınıf Büyüleri (24)</button>
+        <button id="dm-tab-btn-boss-spells" onclick="switchDmTab('boss-spells')" class="pixel-btn pixel-btn-slate text-[9px] py-2 px-2.5">👾 Boss Büyüleri (4)</button>
+        <button id="dm-tab-btn-settings" onclick="switchDmTab('settings')" class="pixel-btn pixel-btn-slate text-[9px] py-2 px-2.5">⚙️ Boss &amp; Süre</button>
+        <button id="dm-tab-btn-backup" onclick="switchDmTab('backup')" class="pixel-btn pixel-btn-slate text-[9px] py-2 px-2.5">💾 Yedekle / İçe Aktar</button>
+      </div>
+
+      <div class="p-3 sm:p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Tab 1: 20 Questions Editor -->
+        <div id="dm-tab-questions" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-pixel text-[11px] text-[#f5b942]">📋 20 SORU YÖNETİMİ</h3>
+            <button onclick="dmSaveAllQuestions()" class="pixel-btn pixel-btn-emerald text-[9px]">💾 Tüm Soruları Kaydet</button>
+          </div>
+          <div id="questions-editor-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Tab 2: 24 Class Spells Editor -->
+        <div id="dm-tab-class-spells" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-pixel text-[11px] text-[#a78bfa]">✨ SINIF BÜYÜLERİ (6 SINIF x 4 BÜYÜ)</h3>
+              <p class="text-base text-[#c4b5d6]">Oyuncular karakter yaratırken bu isimleri ve açıklamaları görecek.</p>
+            </div>
+            <button onclick="dmSaveClassSpells()" class="pixel-btn pixel-btn-emerald text-[9px]">💾 Sınıf Büyülerini Kaydet</button>
+          </div>
+          <div id="class-spells-editor" class="space-y-4"></div>
+        </div>
+
+        <!-- Tab 3: Boss Spells Editor -->
+        <div id="dm-tab-boss-spells" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-pixel text-[11px] text-[#ef4444]">👾 BOSS BÜYÜLERİ (Soru 5, 10, 15, 20)</h3>
+            <button onclick="dmSaveBossSpells()" class="pixel-btn pixel-btn-gold text-[9px]">💾 Boss Büyülerini Kaydet</button>
+          </div>
+          <div id="boss-spells-editor" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Tab 4: Boss Name, Question Count & Timers Settings -->
+        <div id="dm-tab-settings" class="hidden space-y-4">
+          <div class="pixel-panel-dark p-4 space-y-3">
+            <h3 class="font-pixel text-[11px] text-[#f5b942]">⚙️ OYUN, BOSS &amp; SÜRE AYARLARI</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="font-pixel text-[9px] text-[#e5a93c] block mb-1">BOSS ADI</label>
+                <input id="setting-boss-name" type="text" maxlength="32" class="pixel-input text-lg" placeholder="Astral Lich Malakor" />
+              </div>
+              <div>
+                <label class="font-pixel text-[9px] text-[#e5a93c] block mb-1">TOPLAM SORU SAYISI (1 - 20)</label>
+                <input id="setting-question-count" type="number" min="1" max="20" class="pixel-input text-lg" />
+              </div>
+              <div>
+                <label class="font-pixel text-[9px] text-[#e5a93c] block mb-1">NORMAL SORU SÜRESİ (SN)</label>
+                <input id="setting-normal-time" type="number" min="5" max="120" class="pixel-input text-lg" />
+              </div>
+              <div>
+                <label class="font-pixel text-[9px] text-[#e5a93c] block mb-1">BOSS SORU SÜRESİ (5,10,15,20. SORU)</label>
+                <input id="setting-boss-time" type="number" min="5" max="120" class="pixel-input text-lg" />
+              </div>
+            </div>
+            <button onclick="dmSaveGameSettings()" class="pixel-btn pixel-btn-emerald text-[10px]">💾 Ayarları Kaydet</button>
+          </div>
+        </div>
+
+        <!-- Tab 5: JSON Export / Import & Reset -->
+        <div id="dm-tab-backup" class="hidden space-y-4">
+          <div class="pixel-panel-dark p-4 space-y-3">
+            <h3 class="font-pixel text-[11px] text-[#f5b942]">💾 YEDEKLE / İÇE AKTAR</h3>
+            <p class="text-base text-[#c4b5d6]">Hazırladığın tüm soruları, sınıf büyülerini ve Boss büyülerini JSON dosyası olarak indirip saklayabilir veya geri yükleyebilirsin.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportDmConfigJson()" class="pixel-btn pixel-btn-gold text-[10px]">⬇️ Yedeği İndir (JSON)</button>
+              <label class="pixel-btn pixel-btn-arcane text-[10px] inline-flex items-center cursor-pointer">
+                ⬆️ Yedek Yükle (JSON)
+                <input type="file" accept=".json" onchange="importDmConfigJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="pixel-panel-dark p-4 space-y-2 border-[#7f1d1d]">
+            <h3 class="font-pixel text-[10px] text-[#ef4444]">⚠️ FABRİKA AYARLARINA DÖN</h3>
+            <div id="reset-confirm-area" class="flex flex-wrap items-center gap-2">
+              <button onclick="requestResetConfirm()" class="pixel-btn pixel-btn-crimson text-[10px]">🗑️ Varsayılanlara Sıfırla</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- FULL-SCREEN ~5-SECOND SPELL CINEMATIC OVERLAY            -->
+  <!-- ======================================================== -->
+  <div id="spell-cinematic-overlay" class="hidden fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 overflow-hidden select-none">
+      <div class="relative mx-auto w-full max-w-[360px] h-[220px] sm:h-[260px] flex items-center justify-center">
+        <!-- Sparkle Container -->
+        <div id="cinematic-sparks" class="pointer-events-none absolute inset-0 overflow-visible"></div>
+
+        <!-- Player Stage -->
+        <div id="cinematic-player-stage" class="relative flex items-center justify-center">
+          <canvas id="cinematic-char-canvas" width="24" height="32" class="pixel-art w-36 h-48 sm:w-44 sm:h-56 drop-shadow-[0_0_25px_rgba(245,185,66,0.45)]"></canvas>
+          <!-- Animated Waving Pixel-Art Magic Staff (Asa) -->
+          <div class="staff-waving absolute -right-10 sm:-right-14 bottom-6 w-24 h-36 sm:w-28 sm:h-44 pointer-events-none">
+            <svg viewBox="0 0 32 48" class="w-full h-full pixel-art" style="image-rendering: pixelated;">
+              <!-- Staff shaft -->
+              <rect x="14" y="14" width="4" height="30" fill="#78350f"/>
+              <rect x="15" y="14" width="1" height="30" fill="#b45309"/>
+              <!-- Gold rings -->
+              <rect x="13" y="20" width="6" height="2" fill="#f5b942"/>
+              <rect x="13" y="34" width="6" height="2" fill="#f5b942"/>
+              <!-- Ornate head -->
+              <rect x="10" y="6" width="12" height="10" fill="#d97706"/>
+              <rect x="12" y="4" width="8" height="14" fill="#f5b942"/>
+              <!-- Glowing crystal tip -->
+              <rect id="cinematic-staff-gem" x="13" y="7" width="6" height="8" fill="#38bdf8"/>
+              <rect x="14" y="8" width="2" height="3" fill="#ffffff"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Boss Stage -->
+        <div id="cinematic-boss-stage" class="hidden relative flex items-center justify-center boss-hover-cast">
+          <canvas id="cinematic-boss-canvas" width="64" height="48" class="pixel-art w-64 h-48 sm:w-80 sm:h-60 drop-shadow-[0_0_32px_rgba(239,68,68,0.65)]"></canvas>
+        </div>
+      </div>
+
+      <!-- Effect Reveal Banner (lights up during climax) -->
+      <div id="cinematic-effect-box" class="hidden effect-reveal-pop pixel-panel bg-[#1f1430]/95 p-3.5 sm:p-4 border-4 border-[#f5b942] mx-auto max-w-xl">
+        <div class="font-pixel text-[9px] text-[#34d399] mb-1">⚡ BÜYÜ ETKİSİ UYGULANIYOR</div>
+        <p id="cinematic-spell-desc" class="text-xl sm:text-2xl text-[#fde68a] leading-snug"></p>
+      </div>
+
+      <!-- 5-Second Progress Bar -->
+      <div class="max-w-md mx-auto w-full space-y-1.5 pt-2">
+        <div class="w-full h-4 bg-[#120d1a] border-2 border-[#e5a93c] p-0.5 overflow-hidden">
+          <div id="cinematic-progress-bar" class="h-full bg-gradient-to-r from-[#8b5cf6] via-[#f5b942] to-[#34d399]"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs font-pixel text-[#c4b5d6]">
+          <span id="cinematic-timer-text">5s</span>
+          <button id="btn-skip-cinematic" onclick="skipCinematic()" class="hidden text-[#f5b942] hover:underline cursor-pointer">
+            Geç ⏭
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- FIREBASE & GAME LOGIC (ES MODULE)                        -->
+  <!-- ======================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ---------- GLOBAL DEFINITIONS ---------- */
+    const CLASSES = {
+      Cleric: {
+        name: 'Cleric', emoji: '✨',
+        spells: ['Zaman Kutsaması'],
+        palettes: {
+          skin: ['#f1c27d', '#e0ac69', '#8d5524', '#ffdbac'],
+          heads: [{ name: 'Altın Halo', main: '#f59e0b', accent: '#fef3c7', style: 'halo' }, { name: 'Beyaz Kukuleta', main: '#f8fafc', accent: '#fbbf24', style: 'hood' }, { name: 'Güneş Tacı', main: '#d97706', accent: '#38bdf8', style: 'crown' }, { name: 'Tapınak Başlığı', main: '#94a3b8', accent: '#f59e0b', style: 'helm' }],
+          bodies: [{ name: 'Kutsal Cübbe', main: '#f8fafc', accent: '#f59e0b', weapon: 'mace' }, { name: 'Altın Zırh', main: '#e2e8f0', accent: '#d97706', weapon: 'shield' }, { name: 'Tapınak Pelerini', main: '#fef3c7', accent: '#b45309', weapon: 'staff' }, { name: 'Kızıl Cübbe', main: '#991b1b', accent: '#fbbf24', weapon: 'mace' }],
+          legs: [{ name: 'Kutsal Etek', main: '#f1f5f9', boot: '#92400e' }, { name: 'Gümüş Dizlik', main: '#94a3b8', boot: '#475569' }, { name: 'Altın Şeritli', main: '#fef3c7', boot: '#b45309' }, { name: 'Zırhlı Çizme', main: '#64748b', boot: '#1e293b' }]
+        }
+      },
+      Warlord: {
+        name: 'Warlord', emoji: '🛡️',
+        spells: ['Kan Fedakârlığı'],
+        palettes: {
+          skin: ['#e0ac69', '#c68642', '#8d5524', '#f1c27d'],
+          heads: [{ name: 'Boynuzlu Miğfer', main: '#475569', accent: '#e2e8f0', style: 'horns' }, { name: 'Kızıl Sorguçlu', main: '#334155', accent: '#dc2626', style: 'plume' }, { name: 'Savaş Bandı', main: '#7f1d1d', accent: '#f59e0b', style: 'band' }, { name: 'Demir Vizör', main: '#64748b', accent: '#991b1b', style: 'helm' }],
+          bodies: [{ name: 'Kızıl Plaka', main: '#991b1b', accent: '#cbd5e1', weapon: 'axe' }, { name: 'Kara Çelik', main: '#334155', accent: '#ef4444', weapon: 'sword' }, { name: 'Ejder Pulu', main: '#7c2d12', accent: '#f59e0b', weapon: 'axe' }, { name: 'Gümüş General', main: '#64748b', accent: '#dc2626', weapon: 'shield' }],
+          legs: [{ name: 'Demir Çizme', main: '#334155', boot: '#0f172a' }, { name: 'Kızıl Greaves', main: '#7f1d1d', boot: '#1e293b' }, { name: 'Altın İşlemeli', main: '#475569', boot: '#b45309' }, { name: 'Ağır Zırh', main: '#1e293b', boot: '#475569' }]
+        }
+      },
+      Druid: {
+        name: 'Druid', emoji: '🌿',
+        spells: ['Doğa Kalkanı'],
+        palettes: {
+          skin: ['#f1c27d', '#e0ac69', '#d2a679', '#8d5524'],
+          heads: [{ name: 'Geyik Boynuzu', main: '#166534', accent: '#a16207', style: 'antlers' }, { name: 'Yaprak Tacı', main: '#15803d', accent: '#86efac', style: 'crown' }, { name: 'Orman Kukuleta', main: '#14532d', accent: '#4ade80', style: 'hood' }, { name: 'Kurt Başlığı', main: '#57534e', accent: '#22c55e', style: 'horns' }],
+          bodies: [{ name: 'Yosun Cübbesi', main: '#166534', accent: '#86efac', weapon: 'staff' }, { name: 'Meşe Zırhı', main: '#78350f', accent: '#22c55e', weapon: 'staff' }, { name: 'Sonbahar', main: '#9a3412', accent: '#fbbf24', weapon: 'staff' }, { name: 'Gece Ormanı', main: '#064e3b', accent: '#34d399', weapon: 'staff' }],
+          legs: [{ name: 'Sarmaşık Bot', main: '#14532d', boot: '#713f12' }, { name: 'Deri Tozluk', main: '#78350f', boot: '#451a03' }, { name: 'Zümrüt Etek', main: '#15803d', boot: '#57534e' }, { name: 'Kök Çizmesi', main: '#3f6212', boot: '#365314' }]
+        }
+      },
+      Rogue: {
+        name: 'Rogue', emoji: '🗡️',
+        spells: ['Suikastçı Darbesi'],
+        palettes: {
+          skin: ['#f1c27d', '#c68642', '#e0ac69', '#a5826a'],
+          heads: [{ name: 'Gölge Kukuleta', main: '#1e1b4b', accent: '#6366f1', style: 'hood' }, { name: 'Kızıl Maske', main: '#27272a', accent: '#dc2626', style: 'band' }, { name: 'Gece Bandana', main: '#0f172a', accent: '#38bdf8', style: 'band' }, { name: 'Tüylü Şapka', main: '#312e81', accent: '#f43f5e', style: 'plume' }],
+          bodies: [{ name: 'Gölge Pelerini', main: '#1e293b', accent: '#64748b', weapon: 'dagger' }, { name: 'Gece Derisi', main: '#0f172a', accent: '#818cf8', weapon: 'dagger' }, { name: 'Kızıl Hırsız', main: '#27272a', accent: '#ef4444', weapon: 'dagger' }, { name: 'Zümrüt Avcı', main: '#064e3b', accent: '#94a3b8', weapon: 'dagger' }],
+          legs: [{ name: 'Sessiz Çizme', main: '#0f172a', boot: '#334155' }, { name: 'Gölge Pantolon', main: '#1e1b4b', boot: '#020617' }, { name: 'Çevik Deri', main: '#3f3f46', boot: '#18181b' }, { name: 'Kızıl Şerit', main: '#18181b', boot: '#991b1b' }]
+        }
+      },
+      Sorcerer: {
+        name: 'Sorcerer', emoji: '🔮',
+        spells: ['Çifte Kader'],
+        palettes: {
+          skin: ['#f1c27d', '#e0ac69', '#d8b4fe', '#c68642'],
+          heads: [{ name: 'Astral Taç', main: '#6b21a8', accent: '#38bdf8', style: 'crown' }, { name: 'Büyücü Kukuleta', main: '#4c1d95', accent: '#f0abfc', style: 'hood' }, { name: 'Kaos Boynuzu', main: '#581c87', accent: '#f43f5e', style: 'horns' }, { name: 'Yıldız Bandı', main: '#312e81', accent: '#fbbf24', style: 'halo' }],
+          bodies: [{ name: 'Mor Astral', main: '#581c87', accent: '#f0abfc', weapon: 'orb' }, { name: 'Yıldız Pelerini', main: '#1e1b4b', accent: '#38bdf8', weapon: 'orb' }, { name: 'Alev Kaos', main: '#881337', accent: '#fbbf24', weapon: 'orb' }, { name: 'Zaman Bükücü', main: '#4c1d95', accent: '#2dd4bf', weapon: 'staff' }],
+          legs: [{ name: 'Astral Etek', main: '#3b0764', boot: '#a855f7' }, { name: 'Gece İpeği', main: '#1e1b4b', boot: '#38bdf8' }, { name: 'Kızıl Büyücü', main: '#4c0519', boot: '#fbbf24' }, { name: 'Rünlü Çizme', main: '#2e1065', boot: '#c084fc' }]
+        }
+      },
+      Goblin: {
+        name: 'Goblin', emoji: '👺',
+        spells: ['Sinsi Eleme'],
+        palettes: {
+          skin: ['#65a30d', '#4d7c0f', '#84cc16', '#3f6212'],
+          heads: [{ name: 'Sivri Kulak', main: '#65a30d', accent: '#facc15', style: 'goblin' }, { name: 'Teneke Tencere', main: '#64748b', accent: '#a3e635', style: 'helm' }, { name: 'Korsan Bandana', main: '#991b1b', accent: '#facc15', style: 'band' }, { name: 'Mantar Şapka', main: '#b91c1c', accent: '#fef08a', style: 'plume' }],
+          bodies: [{ name: 'Yamalı Yelek', main: '#78350f', accent: '#a3e635', weapon: 'bomb' }, { name: 'Hurda Zırh', main: '#52525b', accent: '#f59e0b', weapon: 'dagger' }, { name: 'Çapulcu', main: '#365314', accent: '#dc2626', weapon: 'bomb' }, { name: 'Altın Hırsızı', main: '#713f12', accent: '#facc15', weapon: 'dagger' }],
+          legs: [{ name: 'Yırtık Pantolon', main: '#451a03', boot: '#1c1917' }, { name: 'Uyumsuz Çizme', main: '#3f3f46', boot: '#92400e' }, { name: 'Çamurlu Ayak', main: '#365314', boot: '#57534e' }, { name: 'Kızıl Çorap', main: '#7f1d1d', boot: '#27272a' }]
+        }
+      }
+    };
+
+    const DEFAULT_BOSS_SPELLS = [
+      { q: 5, name: 'Zaman Çöküşü', desc: 'Bu büyü aktif olduğu anda soruya ait süre 5 saniye azalır.', effectType: 'time_minus_5' },
+      { q: 10, name: 'Yanılsama Ekle', desc: 'Bu büyü aktif olduğu anda soruya 1 adet yeni yanlış şık eklenir.', effectType: 'add_fake_option' },
+      { q: 15, name: 'Rastgele İnfaz', desc: 'Yanlış cevap verilirse partideki rastgele 1 kişi 50 can kaybeder.', effectType: 'random_50_dmg' },
+      { q: 20, name: 'Kıyamet Dalgası', desc: 'Yanlış cevap verilirse partideki herkes 20 can kaybeder.', effectType: 'all_20_dmg' }
+    ];
+
+    const FIXED_CLASS_SPELLS = {
+      Cleric:   { name: 'Zaman Kutsaması', desc: 'Kullanıldığı andaki soruya ait süre 10 saniye artar.' },
+      Druid:    { name: 'Doğa Kalkanı', desc: 'Yanlış cevap verilirse partideki herkes sadece 5 can kaybeder.' },
+      Warlord:  { name: 'Kan Fedakârlığı', desc: 'Yanlış cevap verilirse parti hasar almaz, Warlord 50 can kaybeder.' },
+      Rogue:    { name: 'Suikastçı Darbesi', desc: 'Doğru cevap verilirse Boss 10 değil 20 can kaybeder.' },
+      Sorcerer: { name: 'Çifte Kader', desc: 'Aktifken oylamada doğru şık diğer şıklarla eşit çıksa bile soru DOĞRU kabul edilir ve Boss 25 HP kaybeder. Parti hasar alacaksa 10 yerine 25 HP kaybeder.' },
+      Goblin:   { name: 'Sinsi Eleme', desc: '2 yanlış şık silinir, geriye 1 doğru ve 1 yanlış şık kalır.' }
+    };
+
+    const FAKE_OPTIONS_BY_Q = [
+      '350 metre', 'Salvador', '34°–40° kuzey paralelleri ile 20°–35° doğu meridyenleri', '180 ile 220 arası',
+      'Windows Beta', 'William Birkin', 'Pac-Man', 'Bayonetta', 'Starfield', '5 ile 10 arası',
+      'Son Şarkı', 'Bark at the Moon', 'Drake', 'Spotify', 'LiSA – Gurenge', '(C₂H₂Cl)ₙ',
+      'Molarite / Hacim', '88', 'Lady Atom', 'Oksijen'
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      { q: 'Eyfel kulesinin boyu kaç metredir?', options: ['330 metre', '300 metre', '290 metre', '310 metre'], answer: 0 },
+      { q: 'Brezilyanın başkenti neresidir?', options: ['Rio de Janeiro', 'Brasilia', 'Sao Paulo', 'Santos'], answer: 1 },
+      { q: 'Türkiyenin matematik konumu nedir?', options: ['38°–46° kuzey paralelleri ile 28°–40° doğu meridyenleri', '36°–42° kuzey paralelleri ile 16°–35° doğu meridyenleri', '50°–22° kuzey paralelleri ile 26°–45° doğu meridyenleri', '36°–42° kuzey paralelleri ile 26°–45° doğu meridyenleri'], answer: 3 },
+      { q: 'Japonyadaki shinkansen hızlı treni saatte kaç kilometre hızla gitmektedir?', options: ['260 ile 300 arası', '240 ile 320 arası', '300 ile 390 arası', '430 ile 500 arası'], answer: 1 },
+      { q: "Windows'un ilk sürümünün adı nedir?", options: ['Windows alpha', 'Windows', 'Windows 1.0', 'Windows CSS'], answer: 2 },
+      { q: "Resident Evil 1 oyunundaki son boss'un ismi nedir?", options: ['Tyrant 002', 'Nemesis', 'Albert Wesker', 'Mother Miranda'], answer: 0 },
+      { q: 'En çok satış yapan video oyunu hangisidir?', options: ['Tetris', 'GTA 5', 'Minecraft', 'Wii Sports'], answer: 2 },
+      { q: 'Google verilerine göre en popüler kadın oyun karakteri kimdir?', options: ['Samus', 'Lara Croft', 'Ellie', 'Zelda'], answer: 1 },
+      { q: "Game Awards 2025'de hangi oyun ödül kazanmamıştır?", options: ['Clair Obscur: Expedition 33', 'Kingdom Come Deliverance', "Baldur's Gate 3", 'Counter-Strike 2'], answer: 1 },
+      { q: "UNO'nun kaç farklı ana varyasyonu vardır?", options: ['10 ile 15 arası', '15 ile 20 arası', '20 ile 25 arası', '25 ile 30 arası'], answer: 3 },
+      { q: 'PERMA grubunun ilk şarkısı nedir?', options: ['Bulamazsın', 'Taş Kalbim', 'Oynarım Ben', 'Yarı Fiyatına'], answer: 0 },
+      { q: "Ozzy Osbourne'a ait en çok dinlenen solo şarkısı nedir?", options: ['Crazy Train', 'Take What You Want', 'Paranoid', 'Mr. Crowley'], answer: 0 },
+      { q: 'Spotify verilerine göre en çok dinlenen şarkıcı kimdir?', options: ['Bruno Mars', 'Michael Jackson', 'Taylor Swift', 'The Weeknd'], answer: 2 },
+      { q: "Youtube'daki müzik furyasını büyük ölçüde ilerleten ilk ünlü müzik markası nedir?", options: ['MTV', 'KralPOP', 'Warner Music Group', 'VEVO'], answer: 3 },
+      { q: 'Google verilerine göre en çok dinlenen anime şarkısı nedir?', options: ['Kenshi Yonezu – KICK BACK', 'YOASOBI – Idol', 'Eve – Kaikai Kitan', 'Creepy Nuts – Bling-Bang-Bang-Born'], answer: 1 },
+      { q: 'PVC formülü hangisidir?', options: ['(C₂H₃Cl)ₙ', '(CH₃Cl)ₙ', '(C₂H₃Cl)', '(C₂O₃Cl)ₙ'], answer: 0 },
+      { q: 'Normalite formülü nedir?', options: ['Mol x Tesir değerliği', 'Mol x Sıcaklık', 'Molarite x Tesir değerliği', 'Molarite x Zaman'], answer: 2 },
+      { q: 'Uranyumun atom numarası kaçtır?', options: ['90', '92', '91', '93'], answer: 1 },
+      { q: "Marie Curie'nin lakabı nedir?", options: ['Prodigy Curie', 'Madam Curie', 'Super Curie', 'Radiation Curie'], answer: 1 },
+      { q: 'Bilimsel olarak ilk keşfedilen kimyasal element nedir?', options: ['Altın', 'Fosfor', 'Demir', 'Azot'], answer: 1 }
+    ];
+
+    /* ---------- PERSISTENT STORAGE (LOCALSTORAGE) ---------- */
+    const STORAGE_KEY = 'zindan_bilgisi_dm_config_v3';
+
+    function getDefaultClassSpells() {
+      const result = {};
+      Object.keys(CLASSES).forEach(key => {
+        result[key] = [{ name: FIXED_CLASS_SPELLS[key].name, desc: FIXED_CLASS_SPELLS[key].desc }];
+      });
+      return result;
+    }
+
+    function loadSavedDmConfig() {
+      const fallback = {
+        questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+        bossSpells: JSON.parse(JSON.stringify(DEFAULT_BOSS_SPELLS)),
+        classSpells: getDefaultClassSpells(),
+        bossName: 'Astral Lich Malakor',
+        questionCount: 20,
+        normalTime: 15,
+        bossTime: 25
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) parsed.questions = fallback.questions;
+        if (!Array.isArray(parsed.bossSpells) || parsed.bossSpells.length === 0) parsed.bossSpells = fallback.bossSpells;
+        if (!parsed.classSpells || typeof parsed.classSpells !== 'object') parsed.classSpells = fallback.classSpells;
+        if (typeof parsed.bossName !== 'string' || !parsed.bossName.trim()) parsed.bossName = fallback.bossName;
+        if (typeof parsed.questionCount !== 'number' || parsed.questionCount < 1) parsed.questionCount = fallback.questionCount;
+        if (typeof parsed.normalTime !== 'number' || parsed.normalTime < 5) parsed.normalTime = fallback.normalTime;
+        if (typeof parsed.bossTime !== 'number' || parsed.bossTime < 5) parsed.bossTime = fallback.bossTime;
+        Object.keys(CLASSES).forEach(k => {
+          if (!Array.isArray(parsed.classSpells[k]) || parsed.classSpells[k].length !== 4) {
+            parsed.classSpells[k] = fallback.classSpells[k];
+          }
+        });
+        return parsed;
+      } catch (err) {
+        console.error('localStorage load error:', err);
+        return fallback;
+      }
+    }
+
+    function saveDmConfigToLocal(config) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        return true;
+      } catch (err) {
+        console.error('localStorage save error:', err);
+        showToast('Tarayıcı hafızasına kaydedilemedi!', 'red');
+        return false;
+      }
+    }
+
+    function getActiveClassSpells(classKey) {
+      const source = (roomData && roomData.classSpells && roomData.classSpells[classKey])
+        ? roomData.classSpells[classKey]
+        : loadSavedDmConfig().classSpells[classKey];
+      return source || getDefaultClassSpells()[classKey];
+    }
+
+    /* ---------- FIREBASE INIT ---------- */
+    // DEPLOY (NETLIFY / VERCEL / GITHUB PAGES) AYARI:
+    // Kendi Firebase projenden aldığın firebaseConfig bilgilerini aşağıya yapıştırıp
+    // bu dosyayı "index.html" olarak yayınlayabilirsin.
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA9nJ7XDDeJJsKIKrJtnW7Wm0HydQ5o6uM",
+      authDomain: "zindan-bilgisi.firebaseapp.com",
+      projectId: "zindan-bilgisi",
+      storageBucket: "zindan-bilgisi.firebasestorage.app",
+      messagingSenderId: "818334564533",
+      appId: "1:818334564533:web:3094621f90a9d6fbc0fefc",
+      measurementId: "G-RXGSD31M3F"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'zindan-bilgisi-app';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+    let unsubscribeRoom = null;
+
+    async function initFirebase() {
+      const statusEl = document.getElementById('auth-status-text');
+      try {
+        let firebaseConfig = MANUAL_FIREBASE_CONFIG;
+        if (!firebaseConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        }
+        if (!firebaseConfig) {
+          statusEl.textContent = 'Yerel Demo Modu hazır. (Çok oyunculu sunucu yapılandırması bulunamadı)';
+          return;
+        }
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (!MANUAL_FIREBASE_CONFIG && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        firebaseReady = true;
+        statusEl.textContent = '🟢 Çok oyunculu sunucuya bağlandı! Oda kurabilir veya katılabilirsin.';
+        statusEl.className = 'text-center text-base text-[#34d399]';
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        statusEl.textContent = 'Demo Modu aktif. (Firebase Console’da Authentication → Anonymous girişini açtığından emin ol.)';
+      }
+    }
+
+    /* ---------- APP STATE ---------- */
+    let localState = {
+      mode: 'online', // 'online' or 'demo'
+      role: null,     // 'dm' or 'player'
+      roomCode: null,
+      userId: null,
+      editingChar: false,
+      sfxEnabled: true,
+      lastCinematicId: null,
+      cinematicTimer: null,
+      cinematicRevealTimer: null,
+      cinematicTickInterval: null,
+      creator: { classKey: 'Cleric', head: 0, body: 0, legs: 0, selectedSpells: [0, 1], spellLimit: 2 },
+      prevBossHp: 200,
+      prevPlayerHp: {},
+      bossHitTimer: 0
+    };
+
+    const CLASS_SPELL_COLORS = {
+      Cleric:   { primary: '#f5b942', secondary: '#ffffff', bg: 'radial-gradient(circle, rgba(245,185,66,0.35) 0%, transparent 70%)' },
+      Warlord:  { primary: '#ef4444', secondary: '#fbbf24', bg: 'radial-gradient(circle, rgba(239,68,68,0.38) 0%, transparent 70%)' },
+      Druid:    { primary: '#10b981', secondary: '#a3e635', bg: 'radial-gradient(circle, rgba(16,185,129,0.35) 0%, transparent 70%)' },
+      Rogue:    { primary: '#8b5cf6', secondary: '#38bdf8', bg: 'radial-gradient(circle, rgba(139,92,246,0.38) 0%, transparent 70%)' },
+      Sorcerer: { primary: '#38bdf8', secondary: '#f0abfc', bg: 'radial-gradient(circle, rgba(56,189,248,0.38) 0%, transparent 70%)' },
+      Goblin:   { primary: '#84cc16', secondary: '#fde047', bg: 'radial-gradient(circle, rgba(132,204,22,0.35) 0%, transparent 70%)' },
+      Boss:     { primary: '#ef4444', secondary: '#a855f7', bg: 'radial-gradient(circle, rgba(168,85,247,0.45) 0%, rgba(220,38,38,0.2) 50%, transparent 75%)' }
+    };
+
+    /* ---------- WEB AUDIO API 8-BIT SYNTH ---------- */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!localState.sfxEnabled) return null;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch {
+        return null;
+      }
+    }
+
+    function playSpellSfx(isBoss) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        // Buildup arpeggio
+        const notes = isBoss ? [146.8, 138.6, 130.8, 110.0, 98.0, 73.4] : [261.6, 329.6, 392.0, 523.3, 659.3, 784.0];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = isBoss ? 'sawtooth' : 'square';
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+          gain.gain.setValueAtTime(0.06, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.26);
+        });
+        // Climax burst at ~2.2s
+        const burstOsc = ctx.createOscillator();
+        const burstGain = ctx.createGain();
+        burstOsc.type = isBoss ? 'sawtooth' : 'triangle';
+        burstOsc.frequency.setValueAtTime(isBoss ? 180 : 523.3, now + 2.2);
+        burstOsc.frequency.exponentialRampToValueAtTime(isBoss ? 55 : 1046.5, now + 2.9);
+        burstGain.gain.setValueAtTime(0.09, now + 2.2);
+        burstGain.gain.exponentialRampToValueAtTime(0.001, now + 3.0);
+        burstOsc.connect(burstGain);
+        burstGain.connect(ctx.destination);
+        burstOsc.start(now + 2.2);
+        burstOsc.stop(now + 3.05);
+      } catch {
+        // Ignore browser autoplay restrictions gracefully
+      }
+    }
+
+    window.toggleSfx = function () {
+      localState.sfxEnabled = !localState.sfxEnabled;
+      const btn = document.getElementById('btn-sfx-toggle');
+      if (btn) btn.textContent = localState.sfxEnabled ? '🔊 Ses' : '🔇 Sessiz';
+      showToast(localState.sfxEnabled ? 'Ses efektleri açıldı.' : 'Ses efektleri kapatıldı.', 'gold');
+    };
+
+    window.randomizeCharacter = function () {
+      const classKeys = Object.keys(CLASSES);
+      const classKey = classKeys[Math.floor(Math.random() * classKeys.length)];
+      const head = Math.floor(Math.random() * 4);
+      const body = Math.floor(Math.random() * 4);
+      const legs = Math.floor(Math.random() * 4);
+
+      const spellPool = [0, 1, 2, 3];
+      for (let i = spellPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [spellPool[i], spellPool[j]] = [spellPool[j], spellPool[i]];
+      }
+
+      localState.creator.classKey = classKey;
+      localState.creator.head = head;
+      localState.creator.body = body;
+      localState.creator.legs = legs;
+      localState.creator.selectedSpells = [0];
+
+      const cv = document.getElementById('creator-preview-canvas');
+      if (cv) drawCharacterSprite(cv, classKey, head, body, legs);
+      const headLabel = document.getElementById('part-head-label');
+      const bodyLabel = document.getElementById('part-body-label');
+      const legsLabel = document.getElementById('part-legs-label');
+      if (headLabel) headLabel.textContent = `${head + 1} / 4`;
+      if (bodyLabel) bodyLabel.textContent = `${body + 1} / 4`;
+      if (legsLabel) legsLabel.textContent = `${legs + 1} / 4`;
+      const clsBadge = document.getElementById('selected-class-badge');
+      if (clsBadge) clsBadge.textContent = classKey.toUpperCase();
+
+      if (typeof renderCreator === 'function') renderCreator();
+      showToast(`🎲 Rastgele: ${CLASSES[classKey].name} oluşturuldu!`, 'gold');
+    };
+
+    let roomData = null;
+
+    /* ---------- HELPERS ---------- */
+    function showToast(message, type = 'gold') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = { gold: 'border-[#f5b942] text-[#fde68a]', green: 'border-[#10b981] text-[#a7f3d0]', red: 'border-[#ef4444] text-[#fecaca]' };
+      el.className = `pixel-panel px-4 py-2 text-lg border-2 ${colors[type] || colors.gold} shadow-2xl`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getRoomRef(code) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+    }
+
+    async function saveRoomUpdate(partial) {
+      if (localState.mode === 'demo') {
+        roomData = { ...roomData, ...partial };
+        onRoomSnapshotUpdate(roomData);
+        return;
+      }
+      if (!firebaseReady || !currentUser || !localState.roomCode) return;
+      try {
+        await updateDoc(getRoomRef(localState.roomCode), partial);
+      } catch (err) {
+        console.error('Update error:', err);
+        showToast('Güncelleme gönderilemedi!', 'red');
+      }
+    }
+
+    /* ---------- COPY ROOM CODE (IFRAME SAFE) ---------- */
+    window.copyRoomCode = function () {
+      const code = localState.roomCode;
+      if (!code) return;
+      const temp = document.createElement('textarea');
+      temp.value = code;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Oda kodu kopyalandı: ${code}`, 'green');
+      } catch {
+        showToast(`Oda Kodu: ${code}`, 'gold');
+      }
+      document.body.removeChild(temp);
+    };
+
+    /* ---------- ROOM ENTRY ACTIONS ---------- */
+    window.createRoomAsDM = async function () {
+      if (!firebaseReady || !currentUser) {
+        showToast('Sunucu henüz hazır değil, Demo Modu ile deneyebilirsin.', 'red');
+        return;
+      }
+      const code = generateRoomCode();
+      const savedConfig = loadSavedDmConfig();
+      localState.mode = 'online';
+      localState.role = 'dm';
+      localState.roomCode = code;
+      localState.userId = currentUser.uid;
+      localState.editingChar = false;
+
+      const initialRoom = {
+        code,
+        dmId: currentUser.uid,
+        phase: 'LOBBY',
+        qIndex: 0,
+        bossName: savedConfig.bossName || 'Astral Lich Malakor',
+        questionCount: savedConfig.questionCount || 20,
+        normalTime: savedConfig.normalTime || 15,
+        bossTime: savedConfig.bossTime || 25,
+        bossHp: 200,
+        maxBossHp: 200,
+        answerRevealed: false,
+        activeBossSpell: null,
+        activePlayerSpell: null,
+        activeCinematic: null,
+        usedBossSpells: [],
+        players: {},
+        questions: savedConfig.questions,
+        bossSpells: savedConfig.bossSpells,
+        classSpells: savedConfig.classSpells,
+        logs: [{ text: `Oda ${code} kuruldu! Kayıtlı sorular ve büyüler yüklendi.`, color: 'text-[#a78bfa]', ts: Date.now() }]
+      };
+
+      try {
+        await setDoc(getRoomRef(code), initialRoom);
+        subscribeToRoom(code);
+        showToast(`Oda oluşturuldu! Kod: ${code}`, 'green');
+      } catch (err) {
+        console.error(err);
+        showToast('Oda oluşturulamadı.', 'red');
+      }
+    };
+
+    window.joinRoomAsPlayer = async function () {
+      const input = document.getElementById('join-code-input');
+      const code = input.value.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast('Lütfen 4 haneli geçerli bir oda kodu gir!', 'red');
+        input.focus();
+        return;
+      }
+      if (!firebaseReady || !currentUser) {
+        showToast('Sunucu henüz hazır değil!', 'red');
+        return;
+      }
+      try {
+        const snap = await getDoc(getRoomRef(code));
+        if (!snap.exists()) {
+          showToast(`"${code}" kodlu oda bulunamadı!`, 'red');
+          return;
+        }
+        const existingPlayers = snap.data().players || {};
+        const isAlreadyInRoom = Boolean(existingPlayers[currentUser.uid]);
+        if (!isAlreadyInRoom && Object.keys(existingPlayers).length >= 6) {
+          showToast('Bu parti dolu! Maksimum 6 oyuncu katılabilir.', 'red');
+          return;
+        }
+        localState.mode = 'online';
+        localState.role = 'player';
+        localState.roomCode = code;
+        localState.userId = currentUser.uid;
+        localState.editingChar = !isAlreadyInRoom;
+        subscribeToRoom(code);
+        showToast(`Oda ${code}’ye katıldın!`, 'green');
+      } catch (err) {
+        console.error(err);
+        showToast('Odaya bağlanılamadı.', 'red');
+      }
+    };
+
+    window.startDemoMode = function () {
+      const savedConfig = loadSavedDmConfig();
+      localState.mode = 'demo';
+      localState.role = 'dm';
+      localState.roomCode = 'DEMO';
+      localState.userId = 'demo-dm';
+      localState.editingChar = false;
+      roomData = {
+        code: 'DEMO',
+        dmId: 'demo-dm',
+        phase: 'LOBBY',
+        qIndex: 0,
+        bossName: savedConfig.bossName || 'Astral Lich Malakor',
+        questionCount: savedConfig.questionCount || 20,
+        normalTime: savedConfig.normalTime || 15,
+        bossTime: savedConfig.bossTime || 25,
+        bossHp: 200,
+        maxBossHp: 200,
+        answerRevealed: false,
+        activeBossSpell: null,
+        activePlayerSpell: null,
+        activeCinematic: null,
+        usedBossSpells: [],
+        players: {
+          'demo-1': { id: 'demo-1', name: 'Aldric', classKey: 'Cleric', head: 0, body: 0, legs: 0, hp: 100, maxHp: 100, spells: [{ name: savedConfig.classSpells.Cleric[0].name, desc: savedConfig.classSpells.Cleric[0].desc, used: false }] },
+          'demo-2': { id: 'demo-2', name: 'Snikt', classKey: 'Goblin', head: 0, body: 0, legs: 0, hp: 100, maxHp: 100, spells: [{ name: savedConfig.classSpells.Goblin[0].name, desc: savedConfig.classSpells.Goblin[0].desc, used: false }] }
+        },
+        questions: JSON.parse(JSON.stringify(savedConfig.questions)),
+        bossSpells: JSON.parse(JSON.stringify(savedConfig.bossSpells)),
+        classSpells: JSON.parse(JSON.stringify(savedConfig.classSpells)),
+        logs: [{ text: 'Demo Modu başlatıldı. Kayıtlı ayarların yüklendi ve korunuyor!', color: 'text-[#a78bfa]', ts: Date.now() }]
+      };
+      onRoomSnapshotUpdate(roomData);
+      showToast('Demo Modu aktif! Kayıtlı ayarların yüklendi.', 'gold');
+    };
+
+    window.leaveRoom = function () {
+      if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
+      roomData = null;
+      localState.roomCode = null;
+      localState.role = null;
+      localState.editingChar = false;
+      showScreen('entry');
+    };
+
+    function subscribeToRoom(code) {
+      if (unsubscribeRoom) unsubscribeRoom();
+      unsubscribeRoom = onSnapshot(
+        getRoomRef(code),
+        (snap) => {
+          if (!snap.exists()) {
+            showToast('Oda kapatıldı.', 'red');
+            window.leaveRoom();
+            return;
+          }
+          roomData = snap.data();
+          onRoomSnapshotUpdate(roomData);
+        },
+        (error) => {
+          console.error('Snapshot error:', error);
+          showToast('Canlı bağlantı hatası!', 'red');
+        }
+      );
+    }
+
+    /* ---------- SCREEN MANAGEMENT ---------- */
+    function showScreen(name) {
+      ['entry', 'creator', 'lobby', 'battle', 'end'].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+      });
+      const headerInfo = document.getElementById('header-room-info');
+      headerInfo.classList.toggle('hidden', name === 'entry');
+      if (name !== 'entry') {
+        document.getElementById('header-room-code').textContent = localState.roomCode || '----';
+        document.getElementById('header-role-badge').textContent = localState.role === 'dm' ? '👑 DM' : '📱 OYUNCU';
+        document.getElementById('header-dm-drawer-btn').classList.toggle('hidden', localState.role !== 'dm');
+      }
+    }
+
+    function onRoomSnapshotUpdate(data) {
+      // Detect boss damage for hit animation
+      if (data.bossHp < localState.prevBossHp) {
+        localState.bossHitTimer = 25;
+        triggerBossHitVisual(localState.prevBossHp - data.bossHp);
+      }
+      localState.prevBossHp = data.bossHp;
+
+      // Trigger synchronized ~5-second spell cinematic for everyone
+      if (data.activeCinematic && data.activeCinematic.id && data.activeCinematic.id !== localState.lastCinematicId) {
+        localState.lastCinematicId = data.activeCinematic.id;
+        playSpellCinematic(data.activeCinematic);
+      }
+
+      // Decide active screen
+      if (localState.role === 'player' && localState.editingChar && data.phase === 'LOBBY') {
+        showScreen('creator');
+        renderCreator();
+        return;
+      }
+
+      if (data.phase === 'LOBBY') {
+        showScreen('lobby');
+        renderLobby(data);
+      } else if (data.phase === 'BATTLE') {
+        showScreen('battle');
+        renderBattle(data);
+      } else if (data.phase === 'VICTORY' || data.phase === 'DEFEAT') {
+        showScreen('end');
+        renderEndScreen(data);
+      }
+
+      // Track individual player HP for flash animations
+      const players = Object.values(data.players || {});
+      players.forEach(p => {
+        const prev = localState.prevPlayerHp[p.id];
+        if (typeof prev === 'number' && p.hp < prev) {
+          const card = document.getElementById(`battle-card-${p.id}`);
+          if (card) {
+            card.classList.remove('char-hit');
+            void card.offsetWidth;
+            card.classList.add('char-hit');
+          }
+        }
+        localState.prevPlayerHp[p.id] = p.hp;
+      });
+    }
+
+    /* ---------- PIXEL ART ENGINE ---------- */
+    function px(ctx, x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+
+    function triggerBossHitVisual(dmg = 10) {
+      const anchor = document.getElementById('damage-popup-anchor');
+      if (anchor) {
+        const pop = document.createElement('div');
+        pop.className = 'damage-popup';
+        pop.textContent = `-${dmg}`;
+        anchor.appendChild(pop);
+        setTimeout(() => pop.remove(), 950);
+      }
+      const bossCanvas = document.getElementById('boss-canvas');
+      if (bossCanvas && bossCanvas.parentElement) {
+        bossCanvas.parentElement.classList.remove('shake-hit');
+        void bossCanvas.parentElement.offsetWidth;
+        bossCanvas.parentElement.classList.add('shake-hit');
+      }
+    }
+
+    function drawCharacterSprite(canvas, classKey, headIdx, bodyIdx, legsIdx) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cls = CLASSES[classKey] || CLASSES.Cleric;
+      const skin = cls.palettes.skin[headIdx % cls.palettes.skin.length];
+      const head = cls.palettes.heads[headIdx % cls.palettes.heads.length];
+      const body = cls.palettes.bodies[bodyIdx % cls.palettes.bodies.length];
+      const legs = cls.palettes.legs[legsIdx % cls.palettes.legs.length];
+
+      px(ctx, 6, 29, 12, 2, 'rgba(0,0,0,0.45)');
+      px(ctx, 8, 22, 3, 6, legs.main); px(ctx, 13, 22, 3, 6, legs.main);
+      px(ctx, 7, 27, 4, 2, legs.boot); px(ctx, 13, 27, 4, 2, legs.boot);
+      px(ctx, 7, 21, 10, 1, '#1a120b'); px(ctx, 11, 21, 2, 1, '#f59e0b');
+      px(ctx, 7, 13, 10, 8, body.main); px(ctx, 10, 14, 4, 7, body.accent);
+      px(ctx, 5, 14, 2, 6, body.main); px(ctx, 17, 14, 2, 6, body.main);
+      px(ctx, 5, 20, 2, 2, skin); px(ctx, 17, 20, 2, 2, skin);
+
+      if (body.weapon === 'staff') { px(ctx, 20, 7, 1, 20, '#78350f'); px(ctx, 19, 5, 3, 3, body.accent); }
+      else if (body.weapon === 'mace') { px(ctx, 20, 10, 1, 11, '#78350f'); px(ctx, 19, 8, 3, 3, '#cbd5e1'); }
+      else if (body.weapon === 'sword') { px(ctx, 20, 7, 1, 12, '#e2e8f0'); px(ctx, 18, 18, 5, 1, '#f59e0b'); px(ctx, 20, 19, 1, 3, '#78350f'); }
+      else if (body.weapon === 'axe') { px(ctx, 20, 8, 1, 14, '#78350f'); px(ctx, 18, 9, 4, 4, '#cbd5e1'); }
+      else if (body.weapon === 'dagger') { px(ctx, 20, 15, 1, 5, '#e2e8f0'); px(ctx, 19, 19, 3, 1, '#f59e0b'); }
+      else if (body.weapon === 'orb') { px(ctx, 19, 15, 3, 3, body.accent); px(ctx, 20, 14, 1, 1, '#fff'); }
+      else if (body.weapon === 'bomb') { px(ctx, 19, 16, 3, 3, '#1f2937'); px(ctx, 20, 14, 1, 2, '#f97316'); }
+      else if (body.weapon === 'shield') { px(ctx, 2, 14, 4, 7, body.accent); px(ctx, 3, 15, 2, 5, body.main); }
+
+      px(ctx, 8, 6, 8, 7, skin);
+      if (head.style === 'goblin' || classKey === 'Goblin') { px(ctx, 4, 7, 4, 2, skin); px(ctx, 16, 7, 4, 2, skin); }
+      px(ctx, 9, 9, 2, 2, '#111827'); px(ctx, 13, 9, 2, 2, '#111827');
+      px(ctx, 9, 9, 1, 1, '#ffffff'); px(ctx, 13, 9, 1, 1, '#ffffff');
+
+      if (head.style === 'halo') { px(ctx, 7, 2, 10, 1, head.accent); px(ctx, 7, 5, 10, 2, head.main); }
+      else if (head.style === 'hood') { px(ctx, 7, 4, 10, 3, head.main); px(ctx, 6, 6, 2, 7, head.main); px(ctx, 16, 6, 2, 7, head.main); px(ctx, 8, 5, 8, 1, head.accent); }
+      else if (head.style === 'crown') { px(ctx, 7, 4, 10, 2, head.main); px(ctx, 8, 2, 2, 2, head.main); px(ctx, 11, 1, 2, 3, head.accent); px(ctx, 14, 2, 2, 2, head.main); }
+      else if (head.style === 'helm') { px(ctx, 7, 4, 10, 4, head.main); px(ctx, 7, 8, 2, 4, head.main); px(ctx, 15, 8, 2, 4, head.main); px(ctx, 11, 4, 2, 4, head.accent); }
+      else if (head.style === 'horns') { px(ctx, 7, 5, 10, 2, head.main); px(ctx, 5, 2, 2, 4, head.accent); px(ctx, 17, 2, 2, 4, head.accent); }
+      else if (head.style === 'plume') { px(ctx, 7, 5, 10, 2, head.main); px(ctx, 10, 1, 4, 4, head.accent); }
+      else if (head.style === 'band') { px(ctx, 7, 6, 10, 2, head.main); px(ctx, 17, 7, 2, 2, head.accent); }
+      else if (head.style === 'antlers') { px(ctx, 7, 5, 10, 2, head.main); px(ctx, 4, 1, 2, 4, head.accent); px(ctx, 2, 2, 2, 1, head.accent); px(ctx, 18, 1, 2, 4, head.accent); px(ctx, 20, 2, 2, 1, head.accent); }
+    }
+
+    let bossAnimTime = 0;
+    function drawBossToCanvas(canvas, isHit = false, isDead = false, yOffset = 0) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 64, 48);
+
+      const y = yOffset;
+      px(ctx, 6, 4, 52, 42, '#171024');
+      px(ctx, 12, 8, 40, 38, '#100b1a');
+      px(ctx, 0, 42, 64, 6, '#231936');
+
+      if (isDead) {
+        px(ctx, 26, 36, 12, 6, '#94a3b8'); px(ctx, 28, 38, 3, 2, '#111827'); px(ctx, 33, 38, 3, 2, '#111827');
+        return;
+      }
+
+      const robeMain = isHit ? '#ff3b3b' : '#3b0764';
+      const robeDark = isHit ? '#b91c1c' : '#1e1b4b';
+      const robeGold = isHit ? '#fde047' : '#e5a93c';
+      const bone = isHit ? '#fee2e2' : '#e2e8f0';
+      const eyeGlow = isHit ? '#ffffff' : '#38bdf8';
+
+      px(ctx, 13, 14 + y, 38, 20, robeDark);
+      px(ctx, 20, 16 + y, 24, 24, robeMain);
+      px(ctx, 25, 16 + y, 14, 24, robeDark);
+      px(ctx, 18, 16 + y, 28, 3, robeGold);
+      px(ctx, 30, 19 + y, 4, 18, robeGold);
+      px(ctx, 24, 6 + y, 16, 12, bone);
+      px(ctx, 23, 3 + y, 18, 3, robeGold);
+      px(ctx, 31, 0 + y, 2, 3, '#ef4444');
+      px(ctx, 27, 10 + y, 3, 3, '#0f172a'); px(ctx, 34, 10 + y, 3, 3, '#0f172a');
+      px(ctx, 28, 11 + y, 2, 2, eyeGlow); px(ctx, 34, 11 + y, 2, 2, eyeGlow);
+      px(ctx, 50, 12 + y, 2, 28, '#78350f'); px(ctx, 49, 9 + y, 4, 4, '#ef4444');
+    }
+
+    function drawBoss() {
+      const canvas = document.getElementById('boss-canvas');
+      if (!canvas || !roomData) return;
+      const y = Math.round(Math.sin(bossAnimTime * 2.5) * 1.6);
+      drawBossToCanvas(canvas, localState.bossHitTimer > 0, roomData.bossHp <= 0, y);
+    }
+
+    /* ---------- 5-SECOND SPELL CINEMATIC CONTROLLER ---------- */
+    function playSpellCinematic(cin) {
+      const overlay = document.getElementById('spell-cinematic-overlay');
+      const isBoss = cin.type === 'boss';
+      const theme = isBoss ? CLASS_SPELL_COLORS.Boss : (CLASS_SPELL_COLORS[cin.casterClass] || CLASS_SPELL_COLORS.Cleric);
+
+      if (localState.cinematicTimer) clearTimeout(localState.cinematicTimer);
+      if (localState.cinematicRevealTimer) clearTimeout(localState.cinematicRevealTimer);
+      if (localState.cinematicTickInterval) clearInterval(localState.cinematicTickInterval);
+
+      overlay.classList.remove('hidden');
+      const contentEl = document.getElementById('cinematic-content');
+      if (contentEl) {
+        contentEl.classList.remove('cinematic-enter');
+        void contentEl.offsetWidth;
+        contentEl.classList.add('cinematic-enter');
+      }
+      document.getElementById('cinematic-bg-glow').style.background = theme.bg;
+      document.getElementById('cinematic-boss-lightning').classList.toggle('hidden', !isBoss);
+      document.getElementById('cinematic-player-stage').classList.toggle('hidden', isBoss);
+      document.getElementById('cinematic-boss-stage').classList.toggle('hidden', !isBoss);
+      document.getElementById('btn-skip-cinematic').classList.toggle('hidden', localState.role !== 'dm');
+
+      document.getElementById('cinematic-badge').textContent = isBoss ? '⚡ BOSS BÜYÜSÜ! ⚡' : '✨ BÜYÜ KULLANILIYOR! ✨';
+      document.getElementById('cinematic-badge').style.borderColor = theme.primary;
+      document.getElementById('cinematic-caster-name').textContent = isBoss ? (roomData?.bossName || 'ASTRAL LİCH MALAKOR').toUpperCase() : `${(cin.casterName || 'KAHRAMAN').toUpperCase()} (${(cin.casterClass || 'Cleric').toUpperCase()})`;
+      localState.cinematicRevealTimer = setTimeout(() => {
+        effectBox.classList.remove('hidden');
+      }, 2200);
+
+      // Render caster sprite
+      if (isBoss) {
+        const bCv = document.getElementById('cinematic-boss-canvas');
+        drawBossToCanvas(bCv, false, false, 0);
+      } else {
+        const cCv = document.getElementById('cinematic-char-canvas');
+        const app = cin.casterAppearance || { head: 0, body: 0, legs: 0 };
+        drawCharacterSprite(cCv, cin.casterClass, app.head, app.body, app.legs);
+        const gem = document.getElementById('cinematic-staff-gem');
+        if (gem) gem.setAttribute('fill', theme.primary);
+      }
+
+      // Generate outward bursting pixel sparkles
+      const sparksEl = document.getElementById('cinematic-sparks');
+      sparksEl.innerHTML = '';
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement('div');
+        s.className = 'spark-particle';
+        const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.3);
+        const dist = 85 + Math.random() * 115;
+        s.style.left = isBoss ? '50%' : '68%';
+        s.style.top = isBoss ? '45%' : '32%';
+        s.style.backgroundColor = i % 2 === 0 ? theme.primary : theme.secondary;
+        s.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+        s.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+        s.style.setProperty('--dur', `${0.8 + Math.random() * 0.7}s`);
+        s.style.setProperty('--delay', `${(Math.random() * 0.9).toFixed(2)}s`);
+        sparksEl.appendChild(s);
+      }
+
+      // Reset 5s progress bar animation
+      const bar = document.getElementById('cinematic-progress-bar');
+      bar.classList.remove('cinematic-progress-fill');
+      void bar.offsetWidth;
+      bar.classList.add('cinematic-progress-fill');
+
+      // Countdown label (5s -> 1s)
+      let remaining = 5;
+      const timerTextEl = document.getElementById('cinematic-timer-text');
+      if (timerTextEl) timerTextEl.textContent = `${remaining}s`;
+      localState.cinematicTickInterval = setInterval(() => {
+        remaining = Math.max(0, remaining - 1);
+        if (timerTextEl) timerTextEl.textContent = `${remaining}s`;
+      }, 1000);
+
+      // Play 8-bit sound effect
+      playSpellSfx(isBoss);
+
+      // Auto-close after 5 seconds
+      localState.cinematicTimer = setTimeout(() => {
+        finishCinematic(cin);
+      }, 5000);
+    }
+
+    function finishCinematic(cin) {
+      document.getElementById('spell-cinematic-overlay').classList.add('hidden');
+      if (localState.cinematicTimer) { clearTimeout(localState.cinematicTimer); localState.cinematicTimer = null; }
+      if (localState.cinematicRevealTimer) { clearTimeout(localState.cinematicRevealTimer); localState.cinematicRevealTimer = null; }
+      if (localState.cinematicTickInterval) { clearInterval(localState.cinematicTickInterval); localState.cinematicTickInterval = null; }
+      if (localState.role === 'dm' && roomData && roomData.activeCinematic && (!cin || roomData.activeCinematic.id === cin.id)) {
+        saveRoomUpdate({ activeCinematic: null });
+      }
+    }
+
+    window.skipCinematic = function () {
+      if (roomData && roomData.activeCinematic) finishCinematic(roomData.activeCinematic);
+    };
+
+    /* ---------- DM DRAWER & CHARACTER CREATOR FUNCTIONS ---------- */
+    window.toggleDmDrawer = function () {
+      const modal = document.getElementById('dm-drawer-modal');
+      if (!modal) return;
+      const isHidden = modal.classList.contains('hidden');
+      modal.classList.toggle('hidden', !isHidden);
+      if (isHidden && roomData) {
+        renderDmEditors();
+      }
+    };
+
+    window.switchDmTab = function (tabName) {
+      const tabs = ['questions', 'class-spells', 'boss-spells', 'settings', 'backup'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`dm-tab-${t}`);
+        const btn = document.getElementById(`dm-tab-btn-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tabName);
+        if (btn) {
+          btn.classList.toggle('pixel-btn-gold', t === tabName);
+          btn.classList.toggle('pixel-btn-slate', t !== tabName);
+        }
+      });
+    };
+
+    window.openCharacterCreator = function () {
+      localState.editingChar = true;
+      showScreen('creator');
+      renderCreator();
+    };
+
+    function renderCreator() {
+      const c = localState.creator;
+      const me = (roomData && roomData.players) ? roomData.players[localState.userId] : null;
+      const nameInput = document.getElementById('char-name-input');
+      if (nameInput && !nameInput.value && me && me.name) {
+        nameInput.value = me.name;
+      }
+      const badge = document.getElementById('creator-room-badge');
+      if (badge) badge.textContent = `ODA: ${localState.roomCode || '----'}`;
+
+      const cv = document.getElementById('creator-preview-canvas');
+      if (cv) drawCharacterSprite(cv, c.classKey, c.head, c.body, c.legs);
+
+      const hl = document.getElementById('part-head-label');
+      const bl = document.getElementById('part-body-label');
+      const ll = document.getElementById('part-legs-label');
+      if (hl) hl.textContent = `${c.head + 1} / 4`;
+      if (bl) bl.textContent = `${c.body + 1} / 4`;
+      if (ll) ll.textContent = `${c.legs + 1} / 4`;
+
+      const clsBadge = document.getElementById('selected-class-badge');
+      if (clsBadge) clsBadge.textContent = c.classKey.toUpperCase();
+
+      const classGrid = document.getElementById('class-grid');
+      if (classGrid) {
+        classGrid.innerHTML = Object.keys(CLASSES).map(key => {
+          const cls = CLASSES[key];
+          const active = c.classKey === key;
+          return `
+            <button onclick="selectClass('${key}')" class="pixel-btn ${active ? 'pixel-btn-gold' : 'pixel-btn-slate'} text-[9px] py-2 px-2 flex items-center justify-center gap-1.5">
+              <span>${cls.emoji}</span><span>${cls.name}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const spellsGrid = document.getElementById('spells-grid');
+      if (spellsGrid) {
+        const sp = FIXED_CLASS_SPELLS[c.classKey];
+        spellsGrid.innerHTML = `
+          <div class="pixel-panel-dark p-3 border-2 border-[#f5b942] space-y-1">
+            <div class="font-pixel text-[10px] text-[#fde047]">✨ ${escapeHtml(sp.name)}</div>
+            <p class="text-base text-[#e2d6f0]">${escapeHtml(sp.desc)}</p>
+          </div>
+        `;
+      }
+    }
+
+    window.selectClass = function (classKey) {
+      localState.creator.classKey = classKey;
+      localState.creator.selectedSpells = [0];
+      renderCreator();
+    };
+
+    window.cyclePart = function (part, dir) {
+      localState.creator[part] = (localState.creator[part] + dir + 4) % 4;
+      renderCreator();
+    };
+
+    window.submitCharacterToRoom = async function () {
+      if (!roomData) return;
+      const nameInput = document.getElementById('char-name-input');
+      const name = (nameInput ? nameInput.value : '').trim();
+      if (!name) {
+        showToast('Lütfen kahramanına bir ad ver!', 'red');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+
+      const c = localState.creator;
+      const sp = FIXED_CLASS_SPELLS[c.classKey];
+      const existing = (roomData.players || {})[localState.userId];
+      const players = JSON.parse(JSON.stringify(roomData.players || {}));
+
+      players[localState.userId] = {
+        id: localState.userId,
+        name,
+        classKey: c.classKey,
+        head: c.head,
+        body: c.body,
+        legs: c.legs,
+        hp: existing ? existing.hp : 100,
+        maxHp: 100,
+        spells: [{ name: sp.name, desc: sp.desc, used: existing?.spells?.[0]?.used || false }]
+      };
+
+      const logs = [...(roomData.logs || []), {
+        text: existing ? `✏️ ${name} (${c.classKey}) karakterini güncelledi.` : `🛡️ ${name} (${c.classKey}) partiye katıldı!`,
+        color: 'text-[#34d399]',
+        ts: Date.now()
+      }].slice(-25);
+
+      localState.editingChar = false;
+      await saveRoomUpdate({ players, logs });
+      showScreen('lobby');
+      renderLobby(roomData);
+      showToast(`${name} partiye katıldı!`, 'green');
+    };
+
+    function renderDmEditors() {
+      const activeClassSpells = roomData.classSpells || loadSavedDmConfig().classSpells;
+
+      const bossNameInput = document.getElementById('setting-boss-name');
+      const qCountInput = document.getElementById('setting-question-count');
+      const nTimeInput = document.getElementById('setting-normal-time');
+      const bTimeInput = document.getElementById('setting-boss-time');
+      if (bossNameInput) bossNameInput.value = roomData.bossName || 'Astral Lich Malakor';
+      if (qCountInput) qCountInput.value = roomData.questionCount || 20;
+      if (nTimeInput) nTimeInput.value = roomData.normalTime || 15;
+      if (bTimeInput) bTimeInput.value = roomData.bossTime || 25;
+
+      document.getElementById('boss-spells-editor').innerHTML = roomData.bossSpells.map((bs, idx) => `
+        <div class="pixel-panel-dark p-3 space-y-2">
+          <div class="font-pixel text-[9px] text-[#ef4444]">SORU ${bs.q} — BOSS BÜYÜSÜ</div>
+          <input id="bs-name-${idx}" type="text" value="${escapeHtml(bs.name)}" class="pixel-input text-lg" placeholder="Büyü Adı" />
+          <input id="bs-desc-${idx}" type="text" value="${escapeHtml(bs.desc)}" class="pixel-input text-lg" placeholder="Büyü Etkisi / Açıklama" />
+        </div>
+      `).join('');
+
+      document.getElementById('class-spells-editor').innerHTML = Object.keys(CLASSES).map(classKey => {
+        const cls = CLASSES[classKey];
+        const spells = activeClassSpells[classKey] || getDefaultClassSpells()[classKey];
+        return `
+          <div class="pixel-panel-dark p-3 space-y-2.5">
+            <div class="font-pixel text-[10px] text-[#f5b942] border-b border-[#4c3b66] pb-1.5">${cls.emoji} ${cls.name.toUpperCase()}</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${spells.map((sp, sIdx) => `
+                <div class="bg-[#161021] border border-[#4c3b66] p-2 space-y-1.5">
+                  <div class="font-pixel text-[8px] text-[#a78bfa]">BÜYÜ ${sIdx + 1}</div>
+                  <input id="cs-name-${classKey}-${sIdx}" type="text" value="${escapeHtml(sp.name)}" class="pixel-input text-base" placeholder="Büyü Adı" />
+                  <input id="cs-desc-${classKey}-${sIdx}" type="text" value="${escapeHtml(sp.desc || '')}" class="pixel-input text-base" placeholder="Etkisi / Açıklama" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('questions-editor-list').innerHTML = roomData.questions.map((item, qIdx) => `
+        <div class="pixel-panel-dark p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-pixel text-[9px] text-[#f5b942]">SORU ${qIdx + 1}</span>
+            <select id="q-ans-${qIdx}" class="pixel-input w-auto py-0.5 px-2 text-lg">
+              ${['A', 'B', 'C', 'D'].map((l, oIdx) => `<option value="${oIdx}" ${item.answer === oIdx ? 'selected' : ''}>Doğru: ${l}</option>`).join('')}
+            </select>
+          </div>
+          <input id="q-text-${qIdx}" type="text" value="${escapeHtml(item.q)}" class="pixel-input text-lg" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${['A', 'B', 'C', 'D'].map((l, oIdx) => `<input id="q-opt-${qIdx}-${oIdx}" type="text" value="${escapeHtml(item.options[oIdx])}" class="pixel-input text-base" placeholder="${l} şıkkı" />`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.dmSaveBossSpells = async function () {
+      const bossSpells = roomData.bossSpells.map((bs, idx) => ({
+        q: bs.q,
+        name: document.getElementById(`bs-name-${idx}`).value.trim() || bs.name,
+        desc: document.getElementById(`bs-desc-${idx}`).value.trim() || bs.desc
+      }));
+      const config = loadSavedDmConfig();
+      config.bossSpells = bossSpells;
+      saveDmConfigToLocal(config);
+      await saveRoomUpdate({ bossSpells });
+      showToast('Boss büyüleri kalıcı olarak kaydedildi!', 'green');
+    };
+
+    window.dmSaveClassSpells = async function () {
+      const classSpells = {};
+      Object.keys(CLASSES).forEach(classKey => {
+        classSpells[classKey] = [0, 1, 2, 3].map(sIdx => ({
+          name: document.getElementById(`cs-name-${classKey}-${sIdx}`).value.trim() || CLASSES[classKey].spells[sIdx],
+          desc: document.getElementById(`cs-desc-${classKey}-${sIdx}`).value.trim()
+        }));
+      });
+      const config = loadSavedDmConfig();
+      config.classSpells = classSpells;
+      saveDmConfigToLocal(config);
+      await saveRoomUpdate({ classSpells });
+      showToast('24 sınıf büyüsü kalıcı olarak kaydedildi!', 'green');
+    };
+
+    window.dmSaveAllQuestions = async function () {
+      const questions = roomData.questions.map((item, qIdx) => ({
+        q: document.getElementById(`q-text-${qIdx}`).value.trim() || item.q,
+        options: [0, 1, 2, 3].map(oIdx => document.getElementById(`q-opt-${qIdx}-${oIdx}`).value.trim() || item.options[oIdx]),
+        answer: parseInt(document.getElementById(`q-ans-${qIdx}`).value, 10)
+      }));
+      const config = loadSavedDmConfig();
+      config.questions = questions;
+      saveDmConfigToLocal(config);
+      await saveRoomUpdate({ questions });
+      showToast('20 soru kalıcı olarak kaydedildi ve eşitlendi!', 'green');
+    };
+
+    window.dmSaveGameSettings = async function () {
+      const bossName = (document.getElementById('setting-boss-name')?.value || '').trim() || 'Astral Lich Malakor';
+      const questionCount = Math.max(1, Math.min(20, parseInt(document.getElementById('setting-question-count')?.value, 10) || 20));
+      const normalTime = Math.max(5, Math.min(120, parseInt(document.getElementById('setting-normal-time')?.value, 10) || 15));
+      const bossTime = Math.max(5, Math.min(120, parseInt(document.getElementById('setting-boss-time')?.value, 10) || 25));
+      const config = loadSavedDmConfig();
+      config.bossName = bossName;
+      config.questionCount = questionCount;
+      config.normalTime = normalTime;
+      config.bossTime = bossTime;
+      saveDmConfigToLocal(config);
+      await saveRoomUpdate({ bossName, questionCount, normalTime, bossTime });
+      showToast('Boss adı, soru sayısı ve süre ayarları kaydedildi!', 'green');
+    };
+
+    window.exportDmConfigJson = function () {
+      try {
+        const payload = {
+          questions: roomData?.questions || loadSavedDmConfig().questions,
+          bossSpells: roomData?.bossSpells || loadSavedDmConfig().bossSpells,
+          classSpells: roomData?.classSpells || loadSavedDmConfig().classSpells,
+          bossName: roomData?.bossName || loadSavedDmConfig().bossName,
+          questionCount: roomData?.questionCount || loadSavedDmConfig().questionCount,
+          normalTime: roomData?.normalTime || loadSavedDmConfig().normalTime,
+          bossTime: roomData?.bossTime || loadSavedDmConfig().bossTime
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'zindan_bilgisi_yedek.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Yedek JSON dosyası indirildi!', 'green');
+      } catch (err) {
+        console.error(err);
+        showToast('Yedek dosyası oluşturulamadı!', 'red');
+      }
+    };
+
+    window.importDmConfigJson = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.questions) || !Array.isArray(parsed.bossSpells) || !parsed.classSpells) {
+            showToast('Geçersiz yedek dosyası formatı!', 'red');
+            return;
+          }
+          saveDmConfigToLocal(parsed);
+          await saveRoomUpdate({
+            questions: parsed.questions,
+            bossSpells: parsed.bossSpells,
+            classSpells: parsed.classSpells
+          });
+          renderDmEditors();
+          showToast('Yedek başarıyla yüklendi ve kaydedildi!', 'green');
+        } catch (err) {
+          console.error(err);
+          showToast('JSON dosyası okunamadı!', 'red');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    window.requestResetConfirm = function () {
+      const area = document.getElementById('reset-confirm-area');
+      area.innerHTML = `
+        <span class="text-base text-[#fde68a]">Emin misin?</span>
+        <button onclick="confirmResetDefaults()" class="pixel-btn pixel-btn-crimson text-[9px]">Evet, Sıfırla</button>
+        <button onclick="cancelResetConfirm()" class="pixel-btn pixel-btn-slate text-[9px]">Vazgeç</button>
+      `;
+    };
+
+    window.cancelResetConfirm = function () {
+      const area = document.getElementById('reset-confirm-area');
+      area.innerHTML = `<button onclick="requestResetConfirm()" class="pixel-btn pixel-btn-crimson text-[10px]">🗑️ Varsayılanlara Sıfırla</button>`;
+    };
+
+    window.confirmResetDefaults = async function () {
+      localStorage.removeItem(STORAGE_KEY);
+      const defaults = loadSavedDmConfig();
+      await saveRoomUpdate({
+        questions: defaults.questions,
+        bossSpells: defaults.bossSpells,
+        classSpells: defaults.classSpells
+      });
+      renderDmEditors();
+      window.cancelResetConfirm();
+      showToast('Tüm ayarlar varsayılanlara sıfırlandı.', 'gold');
+    };
+
+    /* ---------- LOBBY RENDER ---------- */
+    function renderLobby(data) {
+      document.getElementById('lobby-room-code').textContent = data.code;
+      document.getElementById('lobby-edit-char-btn').classList.toggle('hidden', localState.role !== 'player');
+      document.getElementById('lobby-dm-panel-btn').classList.toggle('hidden', localState.role !== 'dm');
+      document.getElementById('lobby-start-battle-btn').classList.toggle('hidden', localState.role !== 'dm');
+      document.getElementById('lobby-subtitle').textContent = localState.role === 'dm'
+        ? 'Arkadaşların katılınca "Savaşı Başlat!" butonuna bas.'
+        : 'DM savaşı başlattığında ekranın otomatik olarak açılacak!';
+
+      const players = Object.values(data.players || {});
+      document.getElementById('lobby-party-count').textContent = players.length;
+      const list = document.getElementById('lobby-party-list');
+
+      if (players.length === 0) {
+        list.innerHTML = `<div class="col-span-full text-center py-6 text-[#a78bfa] pixel-panel-dark">Henüz kimse katılmadı. Oda kodunu paylaş!</div>`;
+        return;
+      }
+
+      list.innerHTML = players.map(p => {
+        const cls = CLASSES[p.classKey] || CLASSES.Cleric;
+        const isMe = p.id === localState.userId;
+        return `
+          <div class="pixel-panel-dark p-3 flex items-start gap-3 ${isMe ? 'self-card' : ''}">
+            <canvas id="lobby-av-${p.id}" width="24" height="32" class="pixel-art w-14 h-18 bg-[#120d1a] border-2 border-[#4c3b66] shrink-0"></canvas>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h4 class="font-pixel text-[10px] text-[#f5b942] truncate">${escapeHtml(p.name)}</h4>
+                ${isMe ? `<span class="font-pixel text-[7px] bg-[#f5b942] text-[#160f04] px-1.5 py-0.5">SEN</span>` : ''}
+              </div>
+              <p class="text-sm text-[#c4b5d6]">${cls.emoji} ${cls.name} · 100/100 HP</p>
+              <div class="flex flex-wrap gap-1 mt-1.5">
+                ${p.spells.map(s => `<span class="text-xs bg-[#2c1f42] border border-[#6d4fa1] px-1.5 py-0.5 text-[#fde68a]">${s.name.split(' (')[0]}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      players.forEach(p => {
+        const cv = document.getElementById(`lobby-av-${p.id}`);
+        if (cv) drawCharacterSprite(cv, p.classKey, p.head, p.body, p.legs);
+      });
+    }
+
+    /* ---------- BATTLE RENDER (ALL PHONES SEE WHOLE PARTY) ---------- */
+    function renderBattle(data) {
+      const totalQ = Math.max(1, Math.min(data.questions.length, data.questionCount || 20));
+      const qNum = Math.min(data.qIndex + 1, totalQ);
+      const players = Object.values(data.players || {});
+      const aliveCount = players.filter(p => p.hp > 0).length;
+
+      const bossTitleEl = document.querySelector('#screen-battle h2.font-pixel');
+      if (bossTitleEl) bossTitleEl.textContent = (data.bossName || 'Astral Lich Malakor').toUpperCase();
+
+      document.getElementById('battle-question-counter').textContent = `${qNum} / ${totalQ}`;
+      document.getElementById('boss-hp-text').textContent = `${data.bossHp} / ${data.maxBossHp} HP`;
+      document.getElementById('boss-hp-bar').style.width = `${(data.bossHp / data.maxBossHp) * 100}%`;
+      document.getElementById('stat-alive').textContent = `${aliveCount}/${players.length}`;
+      document.getElementById('stat-damage').textContent = data.maxBossHp - data.bossHp;
+
+      const nextSpellQ = [5, 10, 15, 20].find(n => n > qNum);
+      document.getElementById('next-boss-spell-hint').textContent = nextSpellQ ? `Sonraki Boss Büyüsü: Soru ${nextSpellQ}` : 'Final Sorusu!';
+
+      // DM Quick Bar & Single-Use Boss Spell Button State
+      document.getElementById('dm-quick-bar').classList.toggle('hidden', localState.role !== 'dm');
+      const bossTierIdx = Math.min(3, Math.floor((qNum - 1) / 5));
+      const bossSpellForTier = (data.bossSpells || [])[bossTierIdx];
+      const usedBossList = data.usedBossSpells || [];
+      const bossBtn = document.querySelector('#dm-quick-bar button[onclick="dmTriggerBossSpell()"]');
+      if (bossBtn && bossSpellForTier) {
+        const alreadyUsed = usedBossList.includes(bossSpellForTier.q);
+        bossBtn.disabled = alreadyUsed;
+        bossBtn.textContent = alreadyUsed
+          ? `✖ ${bossSpellForTier.name} (Kullanıldı)`
+          : `⚡ Boss Büyüsü: ${bossSpellForTier.name}`;
+      }
+
+      // Boss Spell Alert Banner
+      const banner = document.getElementById('boss-spell-banner');
+      if (data.activeBossSpell) {
+        banner.classList.remove('hidden');
+        document.getElementById('boss-spell-banner-q').textContent = `SORU ${data.activeBossSpell.q}`;
+        document.getElementById('boss-spell-banner-name').textContent = data.activeBossSpell.name;
+        document.getElementById('boss-spell-banner-desc').textContent = data.activeBossSpell.desc;
+        document.getElementById('btn-dismiss-boss-spell').classList.toggle('hidden', localState.role !== 'dm');
+      } else {
+        banner.classList.add('hidden');
+      }
+      // Active Question & Timer
+      const currentQ = data.questions[data.qIndex] || data.questions[0];
+      const qTimerBadge = document.getElementById('question-timer-badge');
+      if (qTimerBadge) {
+        const defaultT = [5, 10, 15, 20].includes(qNum) ? (data.bossTime || 25) : (data.normalTime || 15);
+        const tVal = typeof data.timeLeft === 'number' ? data.timeLeft : defaultT;
+        qTimerBadge.textContent = `⏱️ ${Math.max(0, tVal)}s`;
+        qTimerBadge.className = `font-pixel text-[11px] px-3 py-1 border-2 ${tVal <= 5 ? 'bg-[#450a0a] text-[#ff6b6b] border-[#ef4444] animate-pulse' : 'bg-[#1a1226] text-[#fde047] border-[#f5b942]'}`;
+      }
+      document.getElementById('current-q-badge').textContent = `SORU ${qNum}`;
+      document.getElementById('battle-question-text').textContent = currentQ.q;
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const hiddenOpts = data.hiddenOptions || [];
+      const displayOpts = [...currentQ.options];
+      if (data.extraFakeOption) displayOpts.push(data.extraFakeOption);
+
+      document.getElementById('q-status-badge').textContent = data.answerRevealed
+        ? (typeof data.votedOption === 'number'
+            ? (data.votedOption === currentQ.answer ? '✅ Ortak cevap DOĞRU!' : '❌ Ortak cevap YANLIŞ!')
+            : '✅ Doğru cevap açıklandı!')
+        : (data.sorcererPickMode ? '🔮 Sorcerer: 2 şık seç!' : '🗳️ Doğru olduğunu düşündüğün şıkka tıkla! Süre bitince en çok oy alan seçilir.');
+
+      const votes = data.votes || {};
+      document.getElementById('battle-options-grid').innerHTML = displayOpts.map((opt, idx) => {
+        if (hiddenOpts.includes(idx)) return '';
+        const isDmView = localState.role === 'dm';
+        const isAnswerIdx = idx === currentQ.answer;
+        const isCorrect = (data.answerRevealed || isDmView) && isAnswerIdx;
+        const isVoted = typeof data.votedOption === 'number' && data.votedOption === idx;
+        const isWrongVoted = data.answerRevealed && isVoted && !isAnswerIdx;
+        const isPicked = (data.sorcererPicks || []).includes(idx);
+        const votersHere = players.filter(p => votes[p.id] === idx);
+
+        let btnClass = 'pixel-btn-slate';
+        if (data.answerRevealed) {
+          if (isAnswerIdx) btnClass = 'pixel-btn-emerald';
+          else if (isWrongVoted) btnClass = 'pixel-btn-crimson';
+        } else if (isDmView && isAnswerIdx) {
+          btnClass = 'pixel-btn-emerald';
+        } else if (isVoted) {
+          btnClass = 'pixel-btn-gold';
+        } else if (isPicked) {
+          btnClass = 'pixel-btn-arcane';
+        }
+
+        const voterBadges = votersHere.map(v => `
+          <span class="inline-flex items-center gap-1 bg-[#120d1a]/90 border border-[#f5b942] px-1.5 py-0.5 text-xs text-[#fde68a]">
+            <canvas id="vote-av-${idx}-${v.id}" width="24" height="32" class="pixel-art w-5 h-6"></canvas>
+            <span>${escapeHtml(v.name)}</span>
+          </span>
+        `).join('');
+
+        return `
+          <div onclick="handleOptionClick(${idx})" class="pixel-btn ${btnClass} text-left py-2.5 px-3 flex flex-col gap-1.5 font-retro normal-case cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="font-pixel text-[10px] ${isVoted && !data.answerRevealed ? 'text-[#160f04]' : 'text-[#f5b942]'} shrink-0">${letters[idx] || '?'})</span>
+                <span class="text-xl leading-tight">${escapeHtml(opt)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isDmView && isAnswerIdx && !data.answerRevealed ? `<span class="font-pixel text-[8px] px-1.5 py-0.5 bg-[#052e16] text-[#86efac] border border-[#34d399]">✓ DOĞRU</span>` : ''}
+                ${votersHere.length > 0 ? `<span class="font-pixel text-[8px] px-1.5 py-0.5 bg-black/40 text-white">${votersHere.length} OY</span>` : ''}
+              </div>
+            </div>
+            ${votersHere.length > 0 ? `<div class="flex flex-wrap gap-1 pt-0.5">${voterBadges}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Draw tiny voter pixel avatars on top of options
+      displayOpts.forEach((_, idx) => {
+        if (hiddenOpts.includes(idx)) return;
+        players.filter(p => votes[p.id] === idx).forEach(v => {
+          const cv = document.getElementById(`vote-av-${idx}-${v.id}`);
+          if (cv) drawCharacterSprite(cv, v.classKey, v.head, v.body, v.legs);
+        });
+      });
+
+      // Render Active Player Spell Banner
+      const apBanner = document.getElementById('active-player-spell-banner');
+      if (apBanner) {
+        if (data.activePlayerSpell) {
+          apBanner.classList.remove('hidden');
+          document.getElementById('active-ps-caster').textContent = data.activePlayerSpell.casterName;
+          document.getElementById('active-ps-name').textContent = data.activePlayerSpell.name;
+          document.getElementById('active-ps-desc').textContent = data.activePlayerSpell.desc || '';
+          document.getElementById('btn-dismiss-player-spell').classList.toggle('hidden', localState.role !== 'dm');
+        } else {
+          apBanner.classList.add('hidden');
+        }
+      }
+
+      // Render Full Party Strip
+      const partyStrip = document.getElementById('battle-party-strip');
+      if (partyStrip) {
+        partyStrip.innerHTML = players.map(p => {
+          const cls = CLASSES[p.classKey] || CLASSES.Cleric;
+          const isMe = p.id === localState.userId;
+          const isKo = p.hp <= 0;
+          const hpPct = Math.max(0, Math.min(100, (p.hp / (p.maxHp || 100)) * 100));
+          return `
+            <div id="battle-card-${p.id}" class="pixel-panel-dark p-3 space-y-2 ${isMe ? 'self-card' : ''} ${isKo ? 'char-ko' : ''}">
+              <div class="flex items-start gap-2.5">
+                <canvas id="battle-av-${p.id}" width="24" height="32" class="pixel-art w-12 h-16 bg-[#120d1a] border-2 border-[#4c3b66] shrink-0"></canvas>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h4 class="font-pixel text-[10px] text-[#f5b942] truncate">${escapeHtml(p.name)}</h4>
+                    ${isMe ? `<span class="font-pixel text-[7px] bg-[#f5b942] text-[#160f04] px-1 py-0.5">SEN</span>` : ''}
+                    ${isKo ? `<span class="font-pixel text-[7px] bg-[#991b1b] text-white px-1 py-0.5">ÖLDÜ</span>` : ''}
+                  </div>
+                  <div class="text-sm text-[#c4b5d6]">${cls.emoji} ${cls.name}</div>
+                  <div class="mt-1">
+                    <div class="flex justify-between font-pixel text-[8px] text-white mb-0.5">
+                      <span>HP</span><span>${p.hp}/${p.maxHp || 100}</span>
+                    </div>
+                    <div class="w-full h-3 bg-[#120d1a] border border-[#4c3b66]">
+                      <div class="h-full ${hpPct > 40 ? 'bg-[#10b981]' : (hpPct > 20 ? 'bg-[#f59e0b]' : 'bg-[#ef4444]')} transition-all" style="width:${hpPct}%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${(p.spells || []).map((s, si) => `
+                  <button onclick="playerUseSpell('${p.id}', ${si})" ${((!isMe && localState.mode !== 'demo') || isKo || s.used) ? 'disabled' : ''}
+                    class="pixel-btn ${s.used ? 'pixel-btn-slate' : 'pixel-btn-arcane'} text-[8px] py-1 px-2 flex-1">
+                    ${s.used ? `✖ ${escapeHtml(s.name)} (Kullanıldı)` : `✨ ${escapeHtml(s.name)}`}
+                  </button>
+                `).join('')}
+              </div>
+              ${localState.role === 'dm' ? `
+                <div class="flex gap-1.5 pt-1 border-t border-[#4c3b66]">
+                  <button onclick="dmDamagePlayer('${p.id}', 10)" class="pixel-btn pixel-btn-crimson text-[8px] py-1 px-2 flex-1">-10 HP</button>
+                  <button onclick="dmHealPlayer('${p.id}', 10)" class="pixel-btn pixel-btn-emerald text-[8px] py-1 px-2 flex-1">+10 HP</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        players.forEach(p => {
+          const cv = document.getElementById(`battle-av-${p.id}`);
+          if (cv) drawCharacterSprite(cv, p.classKey, p.head, p.body, p.legs);
+        });
+      }
+
+      // Render Combat Log
+      const logEl = document.getElementById('combat-log');
+      if (logEl) {
+        logEl.innerHTML = (data.logs || []).slice().reverse().map(l =>
+          `<div class="${l.color || 'text-[#d8cbe8]'}">${escapeHtml(l.text)}</div>`
+        ).join('');
+      }
+    }
+    /* ---------- PLAYER SPELL ACTION (PRIORITY: PLAYER FIRST, THEN BOSS) ---------- */
+    window.playerUseSpell = async function (playerId, spellIdx) {
+      if ((playerId !== localState.userId && localState.mode !== 'demo') || !roomData) return;
+      const players = JSON.parse(JSON.stringify(roomData.players));
+      const me = players[playerId];
+      if (!me || me.hp <= 0 || !me.spells[spellIdx] || me.spells[spellIdx].used) return;
+
+      me.spells[spellIdx].used = true;
+      const spellTitle = me.spells[spellIdx].name.split(' (')[0];
+      const spellDesc = me.spells[spellIdx].desc || FIXED_CLASS_SPELLS[me.classKey].desc;
+      const qNum = roomData.qIndex + 1;
+      const currentQ = roomData.questions[roomData.qIndex];
+      const logs = [...(roomData.logs || []), { text: `✨ [ÖNCELİK: OYUNCU] ${me.name} (${me.classKey}) "${spellTitle}" kullandı! — ${spellDesc}`, color: 'text-[#f5b942]', ts: Date.now() }].slice(-25);
+
+      const update = {
+        players,
+        logs,
+        activePlayerSpell: { casterName: me.name, casterClass: me.classKey, name: spellTitle, desc: spellDesc },
+        activeCinematic: {
+          id: `ps-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          type: 'player',
+          casterName: me.name,
+          casterClass: me.classKey,
+          casterAppearance: { head: me.head, body: me.body, legs: me.legs },
+          spellName: spellTitle,
+          spellDesc,
+          timestamp: Date.now()
+        }
+      };
+
+      const activeEffects = [...(roomData.activeQuestionEffects || [])];
+      if (me.classKey === 'Cleric') {
+        const curT = typeof roomData.timeLeft === 'number' ? roomData.timeLeft : ([5, 10, 15, 20].includes(qNum) ? 25 : 15);
+        update.timeLeft = curT + 10;
+        logs.push({ text: `⏱️ Cleric: Soru süresi +10 sn arttı! (${update.timeLeft}s)`, color: 'text-[#fde047]', ts: Date.now() });
+      } else if (me.classKey === 'Druid') {
+        activeEffects.push('druid_shield');
+        update.activeQuestionEffects = activeEffects;
+      } else if (me.classKey === 'Warlord') {
+        activeEffects.push('warlord_sacrifice');
+        update.activeQuestionEffects = activeEffects;
+        update.warlordCasterId = playerId;
+      } else if (me.classKey === 'Rogue') {
+        activeEffects.push('rogue_crit');
+        update.activeQuestionEffects = activeEffects;
+      } else if (me.classKey === 'Goblin') {
+        const wrongIndices = [0, 1, 2, 3].filter(i => i !== currentQ.answer);
+        wrongIndices.sort(() => Math.random() - 0.5);
+        update.hiddenOptions = wrongIndices.slice(0, 2);
+        logs.push({ text: `👺 Goblin: 2 yanlış şık silindi!`, color: 'text-[#a3e635]', ts: Date.now() });
+      } else if (me.classKey === 'Sorcerer') {
+        activeEffects.push('sorcerer_fate');
+        update.activeQuestionEffects = activeEffects;
+        logs.push({ text: `🔮 Sorcerer (Çifte Kader): Doğru şık eşit çıksa bile kazanılır (Boss -25 HP), yanlışta parti -25 HP!`, color: 'text-[#38bdf8]', ts: Date.now() });
+      }
+
+      await saveRoomUpdate(update);
+    };
+
+    window.handleOptionClick = async function (idx) {
+      if (!roomData || roomData.phase !== 'BATTLE' || roomData.answerRevealed) return;
+
+      // Sorcerer 2-pick mode
+      if (roomData.sorcererPickMode) {
+        const picks = [...(roomData.sorcererPicks || [])];
+        if (picks.includes(idx) || picks.length >= 2) return;
+        picks.push(idx);
+        if (picks.length < 2) {
+          await saveRoomUpdate({ sorcererPicks: picks });
+          return;
+        }
+        const currentQ = roomData.questions[roomData.qIndex];
+        const hit = picks.includes(currentQ.answer);
+        const players = JSON.parse(JSON.stringify(roomData.players));
+        const logs = [...(roomData.logs || [])];
+        const update = { sorcererPickMode: false, sorcererPicks: picks, answerRevealed: true, players, logs };
+
+        if (hit) {
+          const dmg = (roomData.activeQuestionEffects || []).includes('rogue_crit') ? 20 : 10;
+          const nextHp = Math.max(0, roomData.bossHp - dmg);
+          update.bossHp = nextHp;
+          update.votedOption = currentQ.answer;
+          const candidates = [];
+          Object.values(players).forEach(p => {
+            p.spells.forEach((s, si) => { if (!s.used) candidates.push({ p, si }); });
+          });
+          if (candidates.length > 0) {
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            pick.p.spells[pick.si].used = true;
+            logs.push({ text: `🔮 Çifte Kader Tuttu! Boss -${dmg} HP! Bedel: ${pick.p.name}'in büyüsü devre dışı kaldı.`, color: 'text-[#38bdf8]', ts: Date.now() });
+          } else {
+            logs.push({ text: `🔮 Çifte Kader Tuttu! Boss -${dmg} HP!`, color: 'text-[#38bdf8]', ts: Date.now() });
+          }
+          if (nextHp <= 0) update.phase = 'VICTORY';
+        } else {
+          update.votedOption = picks[0];
+          Object.values(players).forEach(p => { if (p.hp > 0) p.hp = Math.max(0, p.hp - 40); });
+          logs.push({ text: `💥 Çifte Kader BOŞA GİTTİ! Tüm parti 40 HP kaybetti!`, color: 'text-[#ef4444]', ts: Date.now() });
+          if (Object.values(players).every(p => p.hp <= 0)) update.phase = 'DEFEAT';
+        }
+        await saveRoomUpdate(update);
+        return;
+      }
+
+      // Standard player voting (living players cast their vote)
+      const me = (roomData.players || {})[localState.userId];
+      if (!me || me.hp <= 0) {
+        if (localState.role === 'player') showToast('Ölü kahramanlar oy kullanamaz!', 'red');
+        return;
+      }
+      const votes = { ...(roomData.votes || {}) };
+      votes[localState.userId] = idx;
+      await saveRoomUpdate({ votes });
+      showToast(`Oyun kaydedildi!`, 'gold');
+    };
+
+    async function resolveQuestionVotes() {
+      if (!roomData || roomData.answerRevealed) return;
+      const votes = roomData.votes || {};
+      const counts = {};
+      Object.values(votes).forEach(optIdx => { counts[optIdx] = (counts[optIdx] || 0) + 1; });
+
+      let winningOpt = null;
+      let maxCount = 0;
+      let tieCount = 0;
+      Object.entries(counts).forEach(([optIdx, c]) => {
+        if (c > maxCount) {
+          maxCount = c;
+          winningOpt = parseInt(optIdx, 10);
+          tieCount = 1;
+        } else if (c === maxCount && maxCount > 0) {
+          tieCount++;
+        }
+      });
+
+      const currentQ = roomData.questions[roomData.qIndex];
+      const logs = [...(roomData.logs || [])];
+      const effects = roomData.activeQuestionEffects || [];
+      const hasSorcerer = effects.includes('sorcerer_fate');
+
+      // Eşit oylama kontrolü
+      if (tieCount >= 2) {
+        const tiedCorrect = counts[currentQ.answer] === maxCount && maxCount > 0;
+        if (hasSorcerer && tiedCorrect) {
+          logs.push({ text: `🔮 Sorcerer Çifte Kader! Eşitlikte doğru şık kazandı — Boss 25 HP kaybedecek!`, color: 'text-[#38bdf8]', ts: Date.now() });
+          await saveRoomUpdate({ votedOption: currentQ.answer, logs });
+          await window.dmCorrectAnswer();
+          return;
+        }
+        const tieDmg = hasSorcerer ? 25 : 10;
+        const players = JSON.parse(JSON.stringify(roomData.players));
+        Object.values(players).forEach(p => { if (p.hp > 0) p.hp = Math.max(0, p.hp - tieDmg); });
+        logs.push({ text: `⚖️ Oylamada eşitlik (${tieCount} şık)! Parti ${tieDmg} HP kaybetti!`, color: 'text-[#f87171]', ts: Date.now() });
+        const update = { players, answerRevealed: true, votedOption: null, logs: logs.slice(-25) };
+        if (Object.values(players).every(p => p.hp <= 0)) {
+          update.phase = 'DEFEAT';
+          logs.push({ text: '☠️ YENİLGİ! Parti tamamen yok oldu!', color: 'text-[#ef4444]', ts: Date.now() });
+        }
+        await saveRoomUpdate(update);
+        return;
+      }
+
+      if (winningOpt === null) {
+        logs.push({ text: `⏱️ Süre doldu! Hiç oy verilmediği için cevap yanlış sayıldı. Doğru cevap gösteriliyor.`, color: 'text-[#f87171]', ts: Date.now() });
+        await saveRoomUpdate({ answerRevealed: true, votedOption: null, logs });
+        await window.dmDamageAll(hasSorcerer ? 25 : 10);
+        return;
+      }
+
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      if (winningOpt === currentQ.answer) {
+        logs.push({ text: `🗳️ En çok seçilen şık: ${letters[winningOpt]} — DOĞRU!`, color: 'text-[#34d399]', ts: Date.now() });
+        await saveRoomUpdate({ votedOption: winningOpt, logs });
+        await window.dmCorrectAnswer();
+      } else {
+        logs.push({ text: `🗳️ En çok seçilen şık: ${letters[winningOpt]} — YANLIŞ!`, color: 'text-[#ef4444]', ts: Date.now() });
+        await saveRoomUpdate({ votedOption: winningOpt, logs });
+        await window.dmDamageAll(hasSorcerer ? 25 : 10);
+      }
+    }
+
+    function startQuestionTimer() {
+      if (localState.questionTimerInterval) clearInterval(localState.questionTimerInterval);
+      localState.questionTimerInterval = setInterval(async () => {
+        if (!roomData || roomData.phase !== 'BATTLE' || roomData.answerRevealed || localState.role !== 'dm') return;
+        // Oyuncu veya Boss büyü animasyonu oynarken süreyi durdur
+        if (roomData.activeCinematic) return;
+        const curT = typeof roomData.timeLeft === 'number' ? roomData.timeLeft : 15;
+        if (curT > 1) {
+          await saveRoomUpdate({ timeLeft: curT - 1 });
+        } else if (curT === 1) {
+          await saveRoomUpdate({ timeLeft: 0 });
+          await resolveQuestionVotes();
+        }
+      }, 1000);
+    }
+
+    window.dismissActivePlayerSpell = async function () {
+      await saveRoomUpdate({ activePlayerSpell: null });
+    };
+
+    /* ---------- DM ACTIONS ---------- */
+    window.dmStartBattle = async function () {
+      const players = Object.values(roomData.players || {});
+      if (players.length === 0) { showToast('Savaşı başlatmak için en az 1 oyuncu olmalı!', 'red'); return; }
+      const bName = roomData.bossName || 'Astral Lich Malakor';
+      const nTime = roomData.normalTime || 15;
+      const logs = [...(roomData.logs || []), { text: `⚔️ Savaş başladı! ${bName} ortaya çıktı!`, color: 'text-[#f5b942]', ts: Date.now() }].slice(-25);
+      await saveRoomUpdate({ phase: 'BATTLE', qIndex: 0, bossHp: 200, timeLeft: nTime, answerRevealed: false, activeBossSpell: null, activeQuestionEffects: [], hiddenOptions: [], extraFakeOption: null, sorcererPickMode: false, sorcererPicks: [], votes: {}, votedOption: null, logs });
+      startQuestionTimer();
+    };
+
+    window.dmCorrectAnswer = async function () {
+      const effects = roomData.activeQuestionEffects || [];
+      let dmg = 10;
+      if (effects.includes('sorcerer_fate')) dmg = 25;
+      else if (effects.includes('rogue_crit')) dmg = 20;
+      const nextHp = Math.max(0, roomData.bossHp - dmg);
+      const logs = [...(roomData.logs || []), { text: `Soru ${roomData.qIndex + 1}: DOĞRU! Boss -${dmg} HP aldı! (${nextHp}/200)${dmg === 25 ? ' [Sorcerer Çifte Kader!]' : (dmg === 20 ? ' [Rogue Kritik!]' : '')}`, color: 'text-[#34d399]', ts: Date.now() }].slice(-25);
+      const update = { bossHp: nextHp, answerRevealed: true, logs };
+      if (nextHp <= 0) {
+        update.phase = 'VICTORY';
+        logs.push({ text: '🏆 ZAFER! Astral Lich Malakor yenildi!', color: 'text-[#fde047]', ts: Date.now() });
+      }
+      await saveRoomUpdate(update);
+    };
+
+    window.dmRevealAnswer = async function () {
+      if (!roomData || roomData.answerRevealed) return;
+      await saveRoomUpdate({ timeLeft: 0 });
+      await resolveQuestionVotes();
+    };
+
+    window.dmDamagePlayer = async function (playerId, amount = 10) {
+      const players = JSON.parse(JSON.stringify(roomData.players));
+      const target = players[playerId];
+      if (!target || target.hp <= 0) return;
+
+      target.hp = Math.max(0, target.hp - amount);
+      const logs = [...(roomData.logs || []), {
+        text: target.hp === 0 ? `☠️ ${target.name} ÖLDÜ (0 HP)!` : `💥 ${target.name} -${amount} HP kaybetti! (${target.hp}/${target.maxHp})`,
+        color: target.hp === 0 ? 'text-[#ef4444]' : 'text-[#f87171]',
+        ts: Date.now()
+      }].slice(-25);
+
+      const update = { players, logs };
+      const allDead = Object.values(players).every(p => p.hp <= 0);
+      if (allDead) {
+        update.phase = 'DEFEAT';
+        logs.push({ text: '☠️ YENİLGİ! Partideki son kahraman da düştü!', color: 'text-[#ef4444]', ts: Date.now() });
+      }
+      await saveRoomUpdate(update);
+    };
+
+    window.dmHealPlayer = async function (playerId, amount = 10) {
+      const players = JSON.parse(JSON.stringify(roomData.players));
+      const target = players[playerId];
+      if (!target) return;
+      target.hp = Math.min(target.maxHp, target.hp + amount);
+      const logs = [...(roomData.logs || []), { text: `💚 ${target.name} +${amount} HP yeniledi! (${target.hp}/${target.maxHp})`, color: 'text-[#34d399]', ts: Date.now() }].slice(-25);
+      await saveRoomUpdate({ players, logs });
+    };
+
+    window.dmDamageAll = async function (amount = 10) {
+      const players = JSON.parse(JSON.stringify(roomData.players));
+      const effects = roomData.activeQuestionEffects || [];
+      const bossSpell = roomData.activeBossSpell;
+      const qNum = roomData.qIndex + 1;
+      const bossTierIdx = Math.min(3, Math.floor((qNum - 1) / 5));
+      const tierSpell = (roomData.bossSpells || [])[bossTierIdx];
+      const usedBossList = roomData.usedBossSpells || [];
+      const isBossSpellActiveThisTier = bossSpell || (tierSpell && usedBossList.includes(tierSpell.q) && roomData.bossSpellEffectPending === tierSpell.q);
+      const effectiveBossSpell = bossSpell || (isBossSpellActiveThisTier ? tierSpell : null);
+      const logs = [...(roomData.logs || [])];
+
+      if (effects.includes('warlord_sacrifice') && roomData.warlordCasterId && players[roomData.warlordCasterId]) {
+        const w = players[roomData.warlordCasterId];
+        w.hp = Math.max(0, w.hp - 50);
+        logs.push({ text: `🛡️ Warlord Fedakârlığı! Parti korundu, ${w.name} 50 HP kaybetti!`, color: 'text-[#f87171]', ts: Date.now() });
+      } else if (effects.includes('druid_shield')) {
+        Object.values(players).forEach(p => { if (p.hp > 0) p.hp = Math.max(0, p.hp - 5); });
+        logs.push({ text: `🌿 Doğa Kalkanı! Yanlış cevapta herkes sadece 5 HP kaybetti!`, color: 'text-[#34d399]', ts: Date.now() });
+      } else if (effectiveBossSpell && effectiveBossSpell.effectType === 'random_50_dmg') {
+        const alive = Object.values(players).filter(p => p.hp > 0);
+        if (alive.length > 0) {
+          const victim = alive[Math.floor(Math.random() * alive.length)];
+          victim.hp = Math.max(0, victim.hp - 50);
+          logs.push({ text: `⚡ Boss Büyüsü (Rastgele İnfaz): ${victim.name} 50 HP kaybetti!`, color: 'text-[#ef4444]', ts: Date.now() });
+        }
+      } else if (effectiveBossSpell && effectiveBossSpell.effectType === 'all_20_dmg') {
+        Object.values(players).forEach(p => { if (p.hp > 0) p.hp = Math.max(0, p.hp - 20); });
+        logs.push({ text: `⚡ Boss Büyüsü (Kıyamet Dalgası): Herkes 20 HP kaybetti!`, color: 'text-[#ef4444]', ts: Date.now() });
+      } else {
+        Object.values(players).forEach(p => { if (p.hp > 0) p.hp = Math.max(0, p.hp - amount); });
+        logs.push({ text: `💥 Hayattaki tüm kahramanlar -${amount} HP kaybetti!`, color: 'text-[#ef4444]', ts: Date.now() });
+      }
+
+      const update = { players, logs: logs.slice(-25), answerRevealed: true, bossSpellEffectPending: null };
+      if (Object.values(players).every(p => p.hp <= 0)) {
+        update.phase = 'DEFEAT';
+        logs.push({ text: '☠️ YENİLGİ! Parti tamamen yok oldu!', color: 'text-[#ef4444]', ts: Date.now() });
+      }
+      await saveRoomUpdate(update);
+    };
+
+    window.dmTriggerBossSpell = async function () {
+      const qNum = roomData.qIndex + 1;
+      const tierIdx = Math.min(3, Math.floor((qNum - 1) / 5));
+      const spell = roomData.bossSpells[tierIdx];
+      if (!spell) return;
+
+      const usedBossSpells = [...(roomData.usedBossSpells || [])];
+      if (usedBossSpells.includes(spell.q)) {
+        showToast(`"${spell.name}" büyüsü zaten kullanıldı! Tekrar kullanılamaz.`, 'red');
+        return;
+      }
+      usedBossSpells.push(spell.q);
+
+      const cinematic = {
+        id: `bs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'boss',
+        casterName: roomData.bossName || 'Astral Lich Malakor',
+        casterClass: 'Boss',
+        spellName: spell.name,
+        spellDesc: spell.desc,
+        timestamp: Date.now()
+      };
+      const logs = [...(roomData.logs || []), { text: `⚡ BOSS BÜYÜSÜ: ${spell.name}! — ${spell.desc}`, color: 'text-[#f87171]', ts: Date.now() }].slice(-25);
+      const update = { activeBossSpell: spell, activeCinematic: cinematic, usedBossSpells, bossSpellEffectPending: spell.q, logs };
+      if (spell.effectType === 'time_minus_5') {
+        const curT = typeof roomData.timeLeft === 'number' ? roomData.timeLeft : ([5, 10, 15, 20].includes(qNum) ? 25 : 15);
+        update.timeLeft = Math.max(5, curT - 5);
+      } else if (spell.effectType === 'add_fake_option') {
+        update.extraFakeOption = FAKE_OPTIONS_BY_Q[roomData.qIndex] || 'Sahte Şık';
+      }
+      await saveRoomUpdate(update);
+    };
+
+    window.dmDismissBossSpell = async function () {
+      await saveRoomUpdate({ activeBossSpell: null });
+    };
+
+    window.dmNextQuestion = async function () {
+      const totalQ = Math.max(1, Math.min(roomData.questions.length, roomData.questionCount || 20));
+      if (roomData.qIndex >= totalQ - 1) {
+        const phase = roomData.bossHp < 70 ? 'VICTORY' : 'DEFEAT';
+        await saveRoomUpdate({ phase });
+        return;
+      }
+      const nextIdx = roomData.qIndex + 1;
+      const nextQNum = nextIdx + 1;
+      const isBossQ = [5, 10, 15, 20].includes(nextQNum);
+      const nTime = roomData.normalTime || 15;
+      const bTime = roomData.bossTime || 25;
+      const usedBossSpells = [...(roomData.usedBossSpells || [])];
+      const autoSpell = roomData.bossSpells.find(b => b.q === nextQNum && !usedBossSpells.includes(b.q)) || null;
+      const update = {
+        qIndex: nextIdx,
+        timeLeft: isBossQ ? bTime : nTime,
+        answerRevealed: false,
+        activeBossSpell: autoSpell,
+        activePlayerSpell: null,
+        activeQuestionEffects: [],
+        hiddenOptions: [],
+        extraFakeOption: null,
+        sorcererPickMode: false,
+        sorcererPicks: [],
+        votes: {},
+        votedOption: null
+      };
+      if (autoSpell) {
+        usedBossSpells.push(autoSpell.q);
+        update.usedBossSpells = usedBossSpells;
+        if (autoSpell.effectType === 'time_minus_5') update.timeLeft = Math.max(5, update.timeLeft - 5);
+        if (autoSpell.effectType === 'add_fake_option') update.extraFakeOption = FAKE_OPTIONS_BY_Q[nextIdx] || 'Sahte Şık';
+        update.activeCinematic = {
+          id: `bs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          type: 'boss',
+          casterName: roomData.bossName || 'Astral Lich Malakor',
+          casterClass: 'Boss',
+          spellName: autoSpell.name,
+          spellDesc: autoSpell.desc,
+          timestamp: Date.now()
+        };
+        update.logs = [...(roomData.logs || []), { text: `⚡ SORU ${nextQNum} BOSS BÜYÜSÜ: ${autoSpell.name}!`, color: 'text-[#f87171]', ts: Date.now() }].slice(-25);
+      }
+      await saveRoomUpdate(update);
+    };
+
+    window.dmResetBattle = async function () {
+      const players = JSON.parse(JSON.stringify(roomData.players));
+      Object.values(players).forEach(p => { p.hp = 100; p.spells.forEach(s => s.used = false); });
+      await saveRoomUpdate({
+        phase: 'BATTLE',
+        qIndex: 0,
+        bossHp: 200,
+        answerRevealed: false,
+        activeBossSpell: null,
+        usedBossSpells: [],
+        players,
+        logs: [{ text: '🔄 Yeni savaş başlatıldı! Herkes 100 HP.', color: 'text-[#a78bfa]', ts: Date.now() }]
+      });
+    };
+
+    window.dmBackToLobby = async function () {
+      const players = JSON.parse(JSON.stringify(roomData.players));
+      Object.values(players).forEach(p => { p.hp = 100; p.spells.forEach(s => s.used = false); });
+      await saveRoomUpdate({ phase: 'LOBBY', qIndex: 0, bossHp: 200, answerRevealed: false, activeBossSpell: null, usedBossSpells: [], players });
+    };
+
+    /* ---------- END SCREEN ---------- */
+    function renderEndScreen(data) {
+      const isWin = data.phase === 'VICTORY';
+      const players = Object.values(data.players || {}).sort((a, b) => b.hp - a.hp);
+      const alive = players.filter(p => p.hp > 0).length;
+      const bName = data.bossName || 'Astral Lich Malakor';
+      document.getElementById('end-icon').textContent = isWin ? '🏆' : '☠️';
+      document.getElementById('end-title').textContent = isWin ? 'ZAFER! KAZANDINIZ!' : 'YENİLGİ! PARTİ DÜŞTÜ!';
+      document.getElementById('end-subtitle').textContent = isWin
+        ? `${bName} küle döndü! Parti efsaneye yazıldı.`
+        : `Tüm kahramanlar düştü... ${bName} ${data.bossHp} HP ile galip geldi.`;
+      document.getElementById('end-boss-hp').textContent = `${data.bossHp} / ${data.maxBossHp}`;
+      document.getElementById('end-alive-count').textContent = `${alive} / ${players.length}`;
+      document.getElementById('end-dm-actions').classList.toggle('hidden', localState.role !== 'dm');
+
+      const medals = ['🥇', '🥈', '🥉'];
+      document.getElementById('end-leaderboard').innerHTML = players.map((p, idx) => {
+        const cls = CLASSES[p.classKey] || CLASSES.Cleric;
+        return `
+          <div class="flex items-center justify-between bg-[#140e1f] border border-[#4c3b66] px-3 py-2 ${p.hp <= 0 ? 'opacity-65' : ''}">
+            <div class="flex items-center gap-2">
+              <span class="text-xl w-6 text-center">${medals[idx] || (idx + 1) + '.'}</span>
+              <span class="font-pixel text-[10px] text-[#f5b942]">${escapeHtml(p.name)}</span>
+              <span class="text-sm text-[#c4b5d6]">${cls.emoji}</span>
+            </div>
+            <span class="font-pixel text-[9px] ${p.hp <= 0 ? 'text-[#ef4444]' : 'text-[#34d399]'}">
+              ${p.hp <= 0 ? 'ÖLDÜ (0 HP)' : `${p.hp} / ${p.maxHp} HP`}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      if (isWin) launchConfetti();
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      canvas.width = canvas.offsetWidth || 600;
+      canvas.height = canvas.offsetHeight || 300;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#f5b942', '#ef4444', '#34d399', '#a855f7', '#38bdf8', '#fff'];
+      const sparks = Array.from({ length: 65 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * -canvas.height, vx: (Math.random() - 0.5) * 2.5, vy: 1.5 + Math.random() * 2.5, size: 4 + Math.random() * 4, color: colors[Math.floor(Math.random() * colors.length)] }));
+      let frames = 0;
+      function draw() {
+        if (frames > 220) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        sparks.forEach(s => { s.x += s.vx; s.y += s.vy; if (s.y > canvas.height) s.y = -10; ctx.fillStyle = s.color; ctx.fillRect(s.x, s.y, s.size, s.size); });
+        frames++;
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    /* ---------- START ---------- */
+    function animateLoop() {
+      bossAnimTime += 0.04;
+      if (localState.bossHitTimer > 0) localState.bossHitTimer--;
+      drawBoss();
+      requestAnimationFrame(animateLoop);
+    }
+
+    window.onload = function () {
+      initFirebase();
+      animateLoop();
+    };
+  </script>
+</body>
+</html>
